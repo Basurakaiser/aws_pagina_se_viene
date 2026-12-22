@@ -108,3 +108,93 @@ class GremioMensualTests(TestCase):
         antigua = self.mision('skere', 1)
         historicos = dict(MisionAdminForm(instance=antigua).fields['asignado_a'].choices)
         self.assertIn('skere', historicos)
+
+
+@override_settings(GOOGLE_AVENTUREROS={
+    'test-kaiser@example.invalid': 'kaiser',
+    'test-firitoz@example.invalid': 'firitoz',
+})
+class FlujoQuestYPersonajeTests(TestCase):
+    def auth(self, usuario='kaiser'):
+        token = signing.dumps({'aventurero': usuario, 'correo': f'test-{usuario}@example.invalid'}, salt='taberna-login-v1')
+        return {'HTTP_AUTHORIZATION': f'Bearer {token}'}
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.admin = get_user_model().objects.create_superuser('maestro', 'maestro@example.invalid', 'prueba-admin')
+        etapa = Etapa.objects.create(numero=999, estado='activa')
+        self.categoria = CategoriaMision.objects.create(etapa=etapa, nombre='Programación', slug='pruebas')
+        self.quest = Mision.objects.create(categoria=self.categoria, descripcion='Prueba', recompensa_puntos=8, roles_permitidos='programador')
+
+    def post(self, nombre, args=(), data=None, usuario='kaiser'):
+        return self.client.post(reverse(nombre, args=args), data=data or {}, content_type='application/json', **self.auth(usuario))
+
+    def tomar(self):
+        r = self.post('tomar_mision', [self.quest.id], {'usuario': 'kaiser'})
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def entregar(self, enlace='https://drive.google.com/file/d/prueba/view'):
+        r = self.post('mision_entregar', [self.quest.id], {'enlace_drive': enlace})
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def administrador(self, accion, **datos):
+        self.client.force_login(self.admin)
+        return self.client.post(reverse('admin:nucleo_entregapendiente_changelist'), {
+            'action': accion, '_selected_action': [self.quest.pk], **datos,
+        })
+
+    def test_abandonar_solo_propietario_y_regresa_al_tablon(self):
+        self.tomar()
+        self.assertEqual(self.post('mision_abandonar', [self.quest.pk], usuario='firitoz').status_code, 403)
+        self.assertEqual(self.post('mision_abandonar', [self.quest.pk]).status_code, 200)
+        self.quest.refresh_from_db()
+        self.assertEqual((self.quest.estado, self.quest.asignado_a, self.quest.fecha_tomada), ('disponible', 'todos', None))
+        self.assertEqual(self.quest.recompensa_puntos, 8)
+        r = self.post('tomar_mision', [self.quest.pk], {'usuario':'firitoz'}, usuario='firitoz')
+        self.assertEqual(r.status_code, 200, r.content)
+
+    def test_revision_rechazo_reenvio_aprobacion(self):
+        self.tomar()
+        self.entregar()
+        self.assertEqual(self.post('mision_abandonar', [self.quest.pk]).status_code, 409)
+        lista = self.client.get(reverse('mis_quests'), **self.auth()).json()['misiones']
+        self.assertEqual(lista[0]['estado'], 'entregada')
+        self.assertEqual(self.client.get(reverse('mis_quests'), **self.auth('firitoz')).json()['misiones'], [])
+        self.administrador('rechazar_misiones', confirmar_rechazo='1', motivo='  ')
+        self.quest.refresh_from_db()
+        self.assertEqual(self.quest.estado, 'entregada')
+        self.administrador('rechazar_misiones', confirmar_rechazo='1', motivo='Corregir el archivo.')
+        self.quest.refresh_from_db()
+        self.assertEqual(self.quest.estado, 'rechazada')
+        self.assertEqual(self.quest.asignado_a, 'kaiser')
+        self.assertIsNone(self.quest.fecha_completada)
+        self.assertEqual(self.client.get(reverse('mis_quests'), **self.auth()).json()['misiones'][0]['motivo_rechazo'], 'Corregir el archivo.')
+        self.entregar('https://drive.google.com/file/d/corregido/view')
+        self.quest.refresh_from_db()
+        self.assertEqual(self.quest.estado, 'entregada')
+        self.assertEqual(self.quest.motivo_rechazo, '')
+        self.administrador('aprobar_misiones', index='0')
+        self.quest.refresh_from_db()
+        self.assertEqual(self.quest.estado, 'completada')
+        self.assertIsNotNone(self.quest.fecha_completada)
+        self.assertEqual(self.client.get(reverse('mis_quests'), **self.auth()).json()['misiones'], [])
+
+    def test_guardado_dialogos_atomico_y_privado(self):
+        from .models import Publicacion
+        destino = Publicacion.objects.create(autor='kaiser', tipo='dialogo', titulo='Destino', contenido='Fin')
+        ajeno = Publicacion.objects.create(autor='firitoz', tipo='dialogo', titulo='Ajeno', contenido='Otro')
+        data = {'tipo':'dialogo', 'titulo':'Saludo', 'contenido':'Hola', 'activo':True,
+                'opciones':[{'texto':'Continúa', 'dialogo_destino':destino.pk}]}
+        r = self.post('guardar_conversacion', data=data)
+        self.assertEqual(r.status_code, 200, r.content)
+        guardado = r.json()
+        self.assertEqual(len(guardado['opciones']), 1)
+        datos_edicion = {**data, 'id':guardado['id'], 'contenido':'Cambio inválido',
+            'opciones':[{'id':guardado['opciones'][0]['id'], 'texto':'Respuesta', 'dialogo_destino':ajeno.pk}]}
+        self.assertEqual(self.post('guardar_conversacion', data=datos_edicion).status_code, 400)
+        self.assertEqual(Publicacion.objects.get(pk=guardado['id']).contenido, 'Hola')
+        self.assertEqual(self.post('guardar_conversacion', data=datos_edicion, usuario='firitoz').status_code, 403)
+        datos_edicion['opciones'] = [{'id':guardado['opciones'][0]['id'], 'texto':'Otra respuesta', 'dialogo_destino':destino.pk}]
+        r = self.post('guardar_conversacion', data=datos_edicion)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(len(r.json()['opciones']), 1)

@@ -1,0 +1,15 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Las siguientes Quests se conservarán asignadas a sus aventureros, quienes podrán corregirlas y reenviarlas.</p>
+<ul>{% for mision in misiones %}<li>{{ mision.asignado_a }} — {{ mision.descripcion|truncatechars:140 }}</li>{% empty %}<li>No hay entregas pendientes seleccionadas.</li>{% endfor %}</ul>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% for mision in misiones %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ mision.pk }}">{% endfor %}
+    <input type="hidden" name="action" value="rechazar_misiones">
+    <input type="hidden" name="confirmar_rechazo" value="1">
+    <input type="hidden" name="select_across" value="0">
+    <input type="submit" value="Confirmar rechazo">
+    <a href="{% url 'admin:nucleo_entregapendiente_changelist' %}">Cancelar</a>
+</form>
+{% endblock %}

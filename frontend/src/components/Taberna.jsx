@@ -7,6 +7,7 @@ import "./Taberna.css";
 
 
 import Dashboard from "./Dashboard";
+import { misionesApi } from "../api/client";
 
 import Podio from "./Podio";
 
@@ -352,37 +353,11 @@ function Taberna({
 
         try {
 
-                const respuesta = await fetch(
-                    `${(import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "")}/api/mision-activa/${encodeURIComponent(usuarioActual)}/`
-                );
-
-
-
-            if (respuesta.ok) {
-
-                const datos = await respuesta.json();
-
-
-
-                if (
-
-                    datos.tiene_mision &&
-
-                    datos.numero_pergamino
-
-                ) {
-
-                    imagenes.push(
-
-                        `/recursos/imagenes/quest/${datos.numero_pergamino}.png`
-
-                    );
-
-                }
-
-            }
-
-        } catch (error) {
+                const datos = await misionesApi.activa(usuarioActual);
+                if (datos?.tiene_mision && datos.numero_pergamino) {
+                    imagenes.push(`/recursos/imagenes/quest/${datos.numero_pergamino}.png`);
+                }
+            } catch (error) {
 
             console.warn(
 

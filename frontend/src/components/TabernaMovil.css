@@ -1,0 +1,22 @@
+.taberna-movil { position:fixed; inset:0; overflow:auto; padding:16px max(14px,env(safe-area-inset-right)) max(25px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); background-size:cover; background-position:center; color:#f9e5bb; font-family:Georgia,serif; text-align:left; }
+.taberna-movil-cabecera { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:16px; }
+.taberna-movil h1,.taberna-movil h2 { color:#f6d797; font:bold 30px/1.2 Georgia,serif; margin:0 0 8px; letter-spacing:0; }
+.taberna-movil h2 { font-size:23px; margin:15px 0; }
+.taberna-movil-acciones { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.taberna-movil-acciones .gremio-boton { min-height:56px; font-size:16px; }
+.taberna-movil-salas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin-top:22px; }
+.taberna-movil-salas .gremio-boton { font-size:13px; padding:8px 5px; }
+.taberna-movil-salas [aria-current] { background:#f0cf8c; color:#432715; }
+.taberna-movil-personajes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.taberna-movil-npc { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:10px 6px; min-width:0; background:linear-gradient(#37251688,#412814); border:2px solid #bc8d4b; border-radius:8px; box-shadow:0 6px 14px #0008; color:#fbe6b8; font:inherit; cursor:pointer; gap:6px; text-align:center; }
+.taberna-movil-npc img { width:100%; height:clamp(125px,32vw,235px); object-fit:contain; }
+.taberna-movil-npc strong { font-size:20px; }
+.taberna-movil-npc small { font-size:13px; }
+.taberna-movil-npc span { color:#f6cd84; font-size:14px; padding:8px 0; }
+.taberna-movil-registro { background:#3c281a; border:2px solid #bc8d4b; border-radius:8px; padding:14px; }
+.taberna-movil-registro ol { padding:0 0 0 25px; margin:10px 0 20px; }
+.taberna-movil-registro li { border-bottom:1px solid #976b3e; padding:10px 5px; }
+.taberna-movil-registro li strong { float:right; }
+.taberna-movil-registro label { display:block; margin:12px 0; }
+.taberna-movil-registro progress { width:100%; height:14px; accent-color:#c8a25c; display:block; margin:5px 0; }
+@media(max-width:340px){.taberna-movil-salas{grid-template-columns:repeat(2,minmax(0,1fr));}}

@@ -96,4 +96,29 @@ Se utiliza `django-cors-headers` y el proxy de Vite para comunicar React con Dja
 
 Pruebas: `python manage.py test nucleo`, `python manage.py check`,
 `python manage.py makemigrations --check --dry-run` y, en frontend,
-`npm run build`. Esta actualización no requiere una migración de base de datos.
+`npm run build`. **Esta versión sí requiere una migración de base de datos**:
+```powershell
+python manage.py migrate
+python manage.py runserver
+```
+
+## Gestión de Quests y personaje
+- En «Mis Quests» se muestran en progreso, pendientes de revisión y rechazadas,
+  únicamente para el usuario autenticado.
+- Abandonar requiere confirmación y solo permite devolver una Quest en progreso
+  sin entrega previa. Se conserva la Quest y sus puntos, categoría, prioridad y
+  roles; queda disponible para los aventureros compatibles.
+- Desde Django Admin → Entregas pendientes, selecciona una entrega y usa
+  «Rechazar misiones seleccionadas (con motivo)». El motivo es obligatorio.
+  El aventurero conserva la Quest y puede entregar una corrección. No se suman
+  puntos hasta que se apruebe.
+- Los avisos de revisión y rechazo se actualizan al volver a la taberna, al
+  recuperar el foco y cada 45 segundos mientras está visible.
+- El editor de personaje permite guardar diálogos y respuestas en una sola
+  operación, publicar estados y previsualizar el personaje. Para enlazar una
+  respuesta, crea primero el diálogo de destino.
+- La navegación móvil dispone de las cuatro salas, registro histórico, ranking
+  mensual, Quests y personajes. El diseño de exploración de escritorio se mantiene.
+
+Antes de desplegar en AWS: respalda la base de datos, aplica las migraciones,
+reconstruye el frontend y verifica el comportamiento con un teléfono real.

@@ -248,3 +248,10 @@
     --entrada-zoom: 1.13;
     --entrada-duracion-total: 1.15s;
 }
+
+@media(max-width:900px), (hover:none) and (max-width:1100px) {
+    .entrada-area-colision { left:50%; top:auto; bottom:max(26px,env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(85%,300px); height:auto; min-height:52px; background:linear-gradient(#8d5a28,#3e230f); border:2px solid #e2b86a; border-radius:8px; color:#fff0c8; font:bold 19px Georgia,serif; box-shadow:0 4px 20px #000b; }
+    .entrada-area-colision::after { content:"Entrar a la taberna"; }
+    .entrada-selector-panel { box-sizing:border-box; width:min(440px,94vw); max-height:90dvh; padding:18px; }
+    .entrada-selector-cancelar,.entrada-selector-usuario { min-height:44px; }
+}

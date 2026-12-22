@@ -1,4 +1,7 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.template.response import TemplateResponse
+from django.db import transaction
 from django import forms
 from django.utils import timezone
 from django.utils.html import format_html
@@ -330,7 +333,7 @@ class EntregaPendienteAdmin(admin.ModelAdmin):
     ]
 
     actions = [
-        'aprobar_misiones'
+        'aprobar_misiones', 'rechazar_misiones',
     ]
 
     def get_queryset(self, request):
@@ -448,43 +451,50 @@ class EntregaPendienteAdmin(admin.ModelAdmin):
         )
 
     @admin.action(
-        description="💎 Aprobar misiones seleccionadas"
+        description="💎 Aprobar misiones seleccionadas", permissions=["change"]
     )
     def aprobar_misiones(
         self,
         request,
         queryset
     ):
-        cantidad = 0
-
-        for mision in queryset:
-            if mision.estado != 'entregada':
-                continue
-
-            mision.estado = 'completada'
-            mision.fecha_completada = (
-                timezone.now()
-            )
-
-            mision.save(
-                update_fields=[
-                    'estado',
-                    'fecha_completada',
-                ]
-            )
-
-            cantidad += 1
-
-        self.message_user(
-            request,
-            (
-                f"{cantidad} Quest"
-                f"{'s' if cantidad != 1 else ''} "
-                "aprobada"
-                f"{'s' if cantidad != 1 else ''} "
-                "correctamente."
-            )
+        ahora = timezone.now()
+        cantidad = queryset.filter(estado='entregada').update(
+            estado='completada', fecha_completada=ahora, fecha_revision=ahora,
+            motivo_rechazo='',
         )
+        self.message_user(request, f'{cantidad} Quest(s) aprobada(s).')
+
+    @admin.action(description="Rechazar misiones seleccionadas (con motivo)", permissions=['change'])
+    def rechazar_misiones(self, request, queryset):
+        class RechazoForm(forms.Form):
+            motivo = forms.CharField(
+                label="Motivo del rechazo", max_length=2000,
+                widget=forms.Textarea(attrs={'rows': 5}), strip=True,
+                help_text="El aventurero verá esta explicación y podrá volver a entregar la Quest.",
+            )
+
+        seleccion = queryset.filter(estado='entregada')
+        form = RechazoForm(request.POST if 'confirmar_rechazo' in request.POST else None)
+        if form.is_bound and form.is_valid():
+            with transaction.atomic():
+                cantidad = seleccion.update(
+                    estado='rechazada',
+                    motivo_rechazo=form.cleaned_data['motivo'],
+                    fecha_revision=timezone.now(),
+                    fecha_completada=None,
+                )
+            self.message_user(request, f'{cantidad} Quest(s) devuelta(s) para correcciones.', messages.SUCCESS)
+            return None
+
+        return TemplateResponse(request, 'admin/nucleo/rechazar_misiones.html', {
+            **self.admin_site.each_context(request),
+            'title': 'Rechazar Quests',
+            'opts': self.model._meta,
+            'misiones': seleccion,
+            'form': form,
+            'action_checkbox_name': ACTION_CHECKBOX_NAME,
+        })
 
 
 # ==================================================

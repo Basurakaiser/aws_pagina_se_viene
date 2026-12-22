@@ -362,6 +362,10 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
                                         `${mision.rotacion}deg`
                                 }}
 
+                                role="button"
+                                tabIndex={0}
+                                aria-pressed={seleccionada}
+                                onKeyDown={(e) => { if(e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionarMision(mision); } }}
                                 onClick={() =>
                                     seleccionarMision(
                                         mision

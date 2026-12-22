@@ -3,10 +3,10 @@ from django.shortcuts import get_object_or_404
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from .miembros import AVENTUREROS, ROLES_POR_USUARIO
 from django.db import transaction
-from rest_framework.exceptions import PermissionDenied, NotAuthenticated
+from rest_framework.exceptions import PermissionDenied, NotAuthenticated, ValidationError
 from .auth_google import obtener_aventurero_autenticado
 
 from rest_framework import viewsets
@@ -143,7 +143,6 @@ def roles_de_mision(mision):
 
 @api_view(['GET'])
 def obtener_mision_aleatoria(request):
-    aventurero_actual(request)
     usuario = aventurero_actual(request)
     rol_usuario = ROLES_POR_USUARIO.get(usuario)
     if not rol_usuario:
@@ -159,6 +158,7 @@ def obtener_mision_aleatoria(request):
             categoria__activa=True,
             categoria__etapa__estado='activa'
         )
+        .filter(Q(asignado_a='todos') | Q(asignado_a=usuario))
         .select_related(
             'categoria',
             'categoria__etapa'
@@ -203,49 +203,67 @@ def obtener_mision_aleatoria(request):
 # MISIÓN ACTIVA DE UN USUARIO
 # ==================================================
 
+def datos_quest_personal(mision):
+    entrega = getattr(mision, 'entrega', None)
+    return {
+        'id': mision.id,
+        'categoria_id': mision.categoria_id,
+        'categoria': mision.categoria.nombre if mision.categoria else 'Sin categoría',
+        'categoria_slug': mision.categoria.slug if mision.categoria else '',
+        'etapa': mision.categoria.etapa.numero if mision.categoria else None,
+        'descripcion': mision.descripcion,
+        'prioridad': mision.prioridad,
+        'recompensa_puntos': mision.recompensa_puntos,
+        'numero_pergamino': mision.numero_pergamino,
+        'imagen_url': f"/recursos/imagenes/pergaminos/pergamino{mision.numero_pergamino}.webp",
+        'roles_lista': [dict(Mision.ROL_CHOICES).get(rol, rol) for rol in sorted(roles_de_mision(mision))],
+        'estado': mision.estado,
+        'fecha_tomada': mision.fecha_tomada,
+        'fecha_entregada': mision.fecha_entregada,
+        'fecha_revision': mision.fecha_revision,
+        'motivo_rechazo': mision.motivo_rechazo,
+        'enlace_drive': entrega.enlace_drive if entrega else '',
+        'comentario': entrega.comentario if entrega else '',
+    }
+
+
 @api_view(['GET'])
-def obtener_mision_activa_usuario(
-    request,
-    nombre_usuario
-):
-    aventurero_actual(request)
-    exigir_propietario(request, nombre_usuario)
-    mision = (
-        Mision.objects
-        .filter(
-            asignado_a=nombre_usuario,
-            estado='en_progreso'
-        )
-        .select_related(
-            'categoria',
-            'categoria__etapa'
-        )
-        .first()
-    )
+def obtener_mision_activa_usuario(request, nombre_usuario):
+    usuario = exigir_propietario(request, nombre_usuario)
+    mision = Mision.objects.filter(asignado_a=usuario, estado='en_progreso').select_related(
+        'categoria', 'categoria__etapa', 'entrega'
+    ).first()
+    datos = datos_quest_personal(mision) if mision else None
+    return Response({'tiene_mision': bool(mision), **(datos or {}), 'mision': datos})
 
-    if not mision:
-        return Response({
-            'mision': None
-        })
 
-    return Response({
-        'mision': {
-            'id': mision.id,
-            'categoria_id': mision.categoria_id,
-            'categoria': mision.categoria.nombre,
-            'categoria_slug': mision.categoria.slug,
-            'etapa': mision.categoria.etapa.numero,
-            'descripcion': mision.descripcion,
-            'prioridad': mision.prioridad,
-            'recompensa_puntos': mision.recompensa_puntos,
-            'numero_pergamino': mision.numero_pergamino,
-            'imagen_url': (
-                f"/recursos/imagenes/pergaminos/"
-                f"pergamino{mision.numero_pergamino}.webp"
-            ),
-            'fecha_tomada': mision.fecha_tomada,
-        }
-    })
+@api_view(['GET'])
+def mis_quests(request):
+    usuario = aventurero_actual(request)
+    misiones = Mision.objects.filter(
+        asignado_a=usuario, estado__in=('en_progreso', 'entregada', 'rechazada'),
+    ).select_related('categoria', 'categoria__etapa', 'entrega').order_by('-fecha_tomada', '-id')
+    return Response({'misiones': [datos_quest_personal(mision) for mision in misiones]})
+
+
+@api_view(['POST'])
+@transaction.atomic
+def abandonar_mision(request, mision_id):
+    usuario = aventurero_actual(request)
+    mision = get_object_or_404(Mision.objects.select_for_update(), id=mision_id)
+    if mision.asignado_a != usuario:
+        raise PermissionDenied('Solo quien tomó la Quest puede abandonarla.')
+    if mision.estado != 'en_progreso':
+        return Response({'error': 'Solo puedes abandonar una Quest en progreso.'}, status=409)
+    if EntregaMision.objects.filter(mision=mision).exists():
+        return Response({'error': 'Esta Quest tiene una entrega anterior; consulta al maestro del gremio.'}, status=409)
+    actualizadas = Mision.objects.filter(
+        id=mision.id, estado='en_progreso', asignado_a=usuario
+    ).update(estado='disponible', asignado_a='todos', fecha_tomada=None,
+             fecha_entregada=None, fecha_completada=None, motivo_rechazo='', fecha_revision=None)
+    if not actualizadas:
+        return Response({'error': 'La Quest cambió de estado. Actualiza la pantalla.'}, status=409)
+    return Response({'mensaje': 'Quest devuelta al tablón.'})
 
 
 # ==================================================
@@ -300,6 +318,9 @@ def tomar_mision(
             {'error': 'Esta Quest no está permitida para tu rol.'},
             status=status.HTTP_403_FORBIDDEN
         )
+
+    if mision.asignado_a not in ('todos', usuario):
+        raise PermissionDenied('Esta Quest está reservada para otro aventurero.')
 
     if mision.estado != 'disponible':
         return Response(
@@ -385,11 +406,11 @@ def entregar_mision(
     if mision.asignado_a != usuario:
         raise PermissionDenied('Solo quien tomó la quest puede entregarla.')
 
-    if mision.estado != 'en_progreso':
+    if mision.estado not in ('en_progreso', 'rechazada'):
         return Response(
             {
                 'error':
-                    'La misión no está en progreso.'
+                    'Solo puedes entregar una Quest en progreso o rechazada.'
             },
             status=status.HTTP_400_BAD_REQUEST
         )
@@ -421,6 +442,8 @@ def entregar_mision(
 
     mision.estado = 'entregada'
     mision.fecha_entregada = timezone.now()
+    mision.motivo_rechazo = ''
+    mision.fecha_revision = None
 
     mision.full_clean()
     mision.save()
@@ -690,6 +713,70 @@ def ranking_mensual(request):
         'premio': premio,
         'ranking': ranking,
     })
+
+
+# Guardar una conversación y sus respuestas en una única transacción.
+@api_view(['POST'])
+@transaction.atomic
+def guardar_conversacion(request):
+    usuario = aventurero_actual(request)
+    if not isinstance(request.data, dict):
+        raise ValidationError('El contenido debe ser un objeto.')
+    identificador = request.data.get('id')
+    publicacion = None
+    if identificador is not None:
+        try:
+            identificador = int(identificador)
+        except (TypeError, ValueError):
+            raise ValidationError('Identificador inválido.')
+        publicacion = get_object_or_404(Publicacion.objects.select_for_update(), pk=identificador)
+        if publicacion.autor != usuario:
+            raise PermissionDenied('Solo puedes editar tu personaje.')
+        if request.data.get('tipo') != publicacion.tipo:
+            raise ValidationError('No puedes cambiar el tipo de publicación existente.')
+
+    datos = {k: request.data[k] for k in ('tipo', 'titulo', 'contenido', 'activo') if k in request.data}
+    datos['autor'] = usuario
+    serializer = PublicacionSerializer(publicacion, data=datos)
+    serializer.is_valid(raise_exception=True)
+    publicacion = serializer.save(autor=usuario)
+
+    opciones = request.data.get('opciones', [])
+    if not isinstance(opciones, list) or len(opciones) > 30:
+        raise ValidationError('Envía una lista de hasta 30 respuestas.')
+    if publicacion.tipo != 'dialogo' and opciones:
+        raise ValidationError('Solo los diálogos pueden tener respuestas.')
+    existentes = {o.pk: o for o in publicacion.opciones_dialogo.select_for_update()}
+    guardadas = set()
+    for orden, opcion in enumerate(opciones, 1):
+        if not isinstance(opcion, dict):
+            raise ValidationError('Respuesta inválida.')
+        opcion_id = opcion.get('id')
+        instancia = None
+        if opcion_id is not None:
+            try:
+                opcion_id = int(opcion_id)
+            except (ValueError, TypeError):
+                raise ValidationError('Identificador de respuesta inválido.')
+            if opcion_id not in existentes or opcion_id in guardadas:
+                raise ValidationError('La respuesta no pertenece a este diálogo o está duplicada.')
+            instancia = existentes[opcion_id]
+        datos_opcion = {
+            'dialogo_origen': publicacion.pk,
+            'texto': opcion.get('texto', ''),
+            'dialogo_destino': opcion.get('dialogo_destino') or None,
+            'orden': orden,
+            'activo': opcion.get('activo', True),
+        }
+        os = OpcionDialogoCrearSerializer(instancia, data=datos_opcion)
+        os.is_valid(raise_exception=True)
+        destino = os.validated_data.get('dialogo_destino')
+        if destino and (destino.pk == publicacion.pk or destino.autor != usuario or destino.tipo != 'dialogo'):
+            raise ValidationError('El destino debe ser otro diálogo de tu propio personaje.')
+        guardadas.add(os.save().pk)
+
+    publicacion.opciones_dialogo.exclude(pk__in=guardadas).delete()
+    return Response(PublicacionSerializer(publicacion).data)
 
 
 # ==================================================

@@ -3,10 +3,14 @@ import {
     lazy,
     Suspense,
     useState,
+    useEffect,
 } from "react";
 
 import Entrada from "./components/Entrada";
+import AvisoQuests from "./components/AvisoQuests";
+import "./components/GremioUI.css";
 
+const TabernaMovil = lazy(() => import("./components/TabernaMovil"));
 const Taberna = lazy(() => import("./components/Taberna"));
 const TablonQuests = lazy(() => import("./components/TablonQuests"));
 const QuestActiva = lazy(() => import("./components/QuestActiva"));
@@ -27,6 +31,14 @@ const USUARIOS_TABERNA = [
 ];
 function App() {
 
+    const [movil, setMovil] = useState(() => window.matchMedia("(max-width: 900px), (hover: none) and (max-width: 1100px)").matches);
+    useEffect(() => {
+        const media = window.matchMedia("(max-width: 900px), (hover: none) and (max-width: 1100px)");
+        const actualizar = () => setMovil(media.matches);
+        media.addEventListener("change", actualizar);
+        return () => media.removeEventListener("change", actualizar);
+    }, []);
+    const TabernaVista = movil ? TabernaMovil : Taberna;
     const [pantalla, setPantalla] = useState("entrada");
 
     // =========================================
@@ -127,7 +139,8 @@ function App() {
     return (
         <div>
 
-            {pantalla === "taberna" && (
+            {pantalla === "taberna" && !movil && <AvisoQuests usuarioActivo={usuarioActivo} abrir={() => setPantalla("questActiva")} />}
+            {pantalla === "taberna" && !movil && (
                 <button
                     onClick={() => setPantalla("miPersonaje")}
                     style={{
@@ -153,7 +166,7 @@ function App() {
                 </button>
             )}
 
-            <Suspense fallback={null}>
+            <Suspense fallback={<div role="status" style={{padding:24,color:"#f8e1b6",background:"#321c10"}}>Abriendo la taberna…</div>}>
 
                 {pantalla === "entrada" && (
                     <Entrada
@@ -163,7 +176,7 @@ function App() {
                 )}
 
                 {pantalla === "taberna" && (
-                    <Taberna
+                    <TabernaVista
                         cambiarPantalla={setPantalla}
                         abrirNPC={abrirNPC}
                         salaInicial={salaTaberna}

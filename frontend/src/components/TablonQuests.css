@@ -374,3 +374,21 @@
 .tablon-contenido::-webkit-scrollbar-thumb:hover {
     background: #ddbc03;
 }
+
+@media(max-width:900px), (hover:none) and (max-width:1100px) {
+    .tablon-quests { position:fixed; inset:0; height:100dvh; width:100%; overflow:hidden; }
+    .tablon-boton-regresar,.tablon-boton-tomar { top:10px; font-size:16px; min-height:44px; padding:10px; width:calc(50% - 16px); box-sizing:border-box; }
+    .tablon-boton-regresar { left:10px; }
+    .tablon-boton-tomar { left:auto; right:10px; transform:none; }
+    .tablon-boton-tomar:hover:not(:disabled),.tablon-boton-tomar:active:not(:disabled) { transform:none; }
+    .tablon-contenido { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); align-content:start; align-items:start; overflow:auto; padding:68px 12px 22px; gap:14px; height:100%; }
+    .tablon-pergamino,.tablon-pergamino.seleccionada,.tablon-pergamino.seleccionada:hover { transform:none; margin:0; width:100%; background:radial-gradient(#f8e1b4,#d1a66b); border:3px solid #9c6e34; box-sizing:border-box; border-radius:8px; box-shadow:0 4px 12px #0008; }
+    .tablon-pergamino.seleccionada { border-color:#f5cd5f; box-shadow:0 0 0 3px #f6cf63,0 5px 20px #0008; }
+    .tablon-imagen-pergamino { display:none; }
+    .tablon-datos-mision { position:relative; inset:auto; width:100%; height:auto; padding:16px; pointer-events:auto; }
+    .tablon-descripcion { margin:12px 0; max-height:none; font-size:19px; text-align:left; padding:0; overflow:visible; }
+    .tablon-detalles { padding:0; }
+    .tablon-prioridad,.tablon-recompensa { font-size:16px; }
+    .tablon-roles { font-size:14px; }
+    .tablon-mensaje,.tablon-error { grid-column:1/-1; font-size:18px; padding:12px; text-align:center; }
+}
