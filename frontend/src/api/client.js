@@ -90,7 +90,7 @@ async function request(url, options = {}) {
         return null;
     }
 
-    let datos = null;
+    let datos;
 
     try {
         datos = await respuesta.json();
@@ -293,4 +293,18 @@ export const opcionesDialogoApi = {
         request(`/opciones-dialogo/${id}/`, {
             method: "DELETE"
         })
+};
+
+// Centro de mando: todos los permisos se comprueban también en Django.
+export const kaiserApi = {
+    centro: () => request("/kaiser/centro/"),
+    crear: (quests) => request("/kaiser/quests/", {
+        method: "POST", body: JSON.stringify({ quests })
+    }),
+    editar: (id, datos) => request(`/kaiser/quests/${id}/`, {
+        method: "PUT", body: JSON.stringify(datos)
+    }),
+    revisar: (id, datos) => request(`/kaiser/quests/${id}/revision/`, {
+        method: "POST", body: JSON.stringify(datos)
+    }),
 };

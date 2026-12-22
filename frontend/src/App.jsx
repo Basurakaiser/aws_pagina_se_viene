@@ -17,6 +17,7 @@ const QuestActiva = lazy(() => import("./components/QuestActiva"));
 const NPC = lazy(() => import("./components/NPC/NPC"));
 const MiPersonaje = lazy(() => import("./components/MiPersonaje"));
 const GremioMensual = lazy(() => import("./components/GremioMensual"));
+const CentroMando = lazy(() => import("./components/CentroMando"));
 
 const USUARIOS_TABERNA = [
     "kaiser",
@@ -166,6 +167,11 @@ function App() {
                 </button>
             )}
 
+            {pantalla === "taberna" && !movil && usuarioActivo === "kaiser" && (
+                <button className="gremio-boton" style={{ position: "fixed", top: 88, left: 20, zIndex: 99999 }}
+                    onClick={() => setPantalla("centroMando")}>Centro de mando</button>
+            )}
+
             <Suspense fallback={<div role="status" style={{padding:24,color:"#f8e1b6",background:"#321c10"}}>Abriendo la taberna…</div>}>
 
                 {pantalla === "entrada" && (
@@ -185,6 +191,10 @@ function App() {
                         terminarRegresoQuest={terminarRegresoQuest}
                         usuarioActivo={usuarioActivo}
                     />
+                )}
+
+                {pantalla === "centroMando" && usuarioActivo === "kaiser" && (
+                    <CentroMando volver={() => setPantalla("taberna")} />
                 )}
 
                 {pantalla === "gremioMensual" && (

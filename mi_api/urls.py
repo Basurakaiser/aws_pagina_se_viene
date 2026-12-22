@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from nucleo import views
+from nucleo import views, centro_mando
 from nucleo.auth_google import login_google, perfil_google
 
 
@@ -21,6 +21,11 @@ router.register(
 
 
 urlpatterns = [
+    path('api/kaiser/centro/', centro_mando.centro_mando, name='kaiser_centro'),
+    path('api/kaiser/quests/', centro_mando.crear_quests, name='kaiser_crear_quests'),
+    path('api/kaiser/quests/<int:mision_id>/', centro_mando.editar_quest, name='kaiser_editar_quest'),
+    path('api/kaiser/quests/<int:mision_id>/revision/', centro_mando.revisar_quest, name='kaiser_revisar_quest'),
+
     path("api/auth/google/", login_google, name="login_google"),
     path("api/auth/me/", perfil_google, name="perfil_google"),
     # ==================================================

@@ -38,6 +38,7 @@ export default function TabernaMovil({ cambiarPantalla, abrirNPC, salaInicial, s
             <button className="gremio-boton" onClick={()=>cambiarPantalla("questActiva")}>📜 Mis Quests</button>
             <button className="gremio-boton" onClick={()=>cambiarPantalla("tablon")}>Tablón de Quests</button>
             <button className="gremio-boton" onClick={()=>cambiarPantalla("miPersonaje")}>Mi personaje</button>
+            {usuarioActivo === "kaiser" && <button className="gremio-boton gremio-boton-principal" onClick={()=>cambiarPantalla("centroMando")}>Centro de mando</button>}
         </nav>
         <nav className="taberna-movil-salas" aria-label="Salas de la taberna">{SALAS.map(s=><button key={s.n} aria-current={s.n===sala.n?"page":undefined} className="gremio-boton" onClick={()=>setSalaGuardada(s.n)}>{s.n===1?"Salón":s.n===2?"Compañeros":s.n===3?"Registro":"Piso superior"}</button>)}</nav>
         <h2>{sala.nombre}</h2>

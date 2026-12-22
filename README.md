@@ -122,3 +122,18 @@ python manage.py runserver
 
 Antes de desplegar en AWS: respalda la base de datos, aplica las migraciones,
 reconstruye el frontend y verifica el comportamiento con un teléfono real.
+
+## Centro de mando de Kaiser
+
+Tras iniciar sesión con la cuenta de Google autorizada como `kaiser`, el botón **Centro de mando** aparece en la taberna de escritorio y en el menú móvil. Django vuelve a verificar el token y el rol en cada operación; ocultar el botón no es la medida de seguridad.
+
+- **Resumen:** estado general, etapa activa y actividad inferida de las fechas ya registradas.
+- **Quests:** busca y filtra por descripción, categoría, estado o aventurero. Crea una quest o hasta 30 en un lote con configuración común; duplica una como borrador; edita y reserva solo quests que no se han tomado ni tienen entregas. Las etapas futuras no se publican en el tablón activo.
+- **Entregas:** revisa el vínculo y comentario; aprueba o devuelve con un motivo obligatorio. Se comprueba que sea la entrega vigente.
+- **Equipo:** consulta las misiones actuales, reservadas y aprobadas de cada integrante.
+
+No requiere una migración nueva. Usa las tablas y reglas de aprobación existentes. Por seguridad no modifica recompensas ni descripción de misiones ya aceptadas. La actividad no es un historial de auditoría completo.
+
+API: `GET /api/kaiser/centro/`, `POST /api/kaiser/quests/`, `PUT /api/kaiser/quests/<id>/`, `POST /api/kaiser/quests/<id>/revision/`.
+
+Pruebas: `python manage.py test nucleo` y `cd frontend && npm run build`.
