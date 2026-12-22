@@ -304,6 +304,9 @@ export const kaiserApi = {
     editar: (id, datos) => request(`/kaiser/quests/${id}/`, {
         method: "PUT", body: JSON.stringify(datos)
     }),
+    dependencias: (id, prerrequisitos_ids) => request(`/kaiser/quests/${id}/dependencias/`, {
+        method: "PUT", body: JSON.stringify({ prerrequisitos_ids })
+    }),
     revisar: (id, datos) => request(`/kaiser/quests/${id}/revision/`, {
         method: "POST", body: JSON.stringify(datos)
     }),

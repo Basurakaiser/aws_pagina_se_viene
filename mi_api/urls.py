@@ -24,6 +24,7 @@ urlpatterns = [
     path('api/kaiser/centro/', centro_mando.centro_mando, name='kaiser_centro'),
     path('api/kaiser/quests/', centro_mando.crear_quests, name='kaiser_crear_quests'),
     path('api/kaiser/quests/<int:mision_id>/', centro_mando.editar_quest, name='kaiser_editar_quest'),
+    path('api/kaiser/quests/<int:mision_id>/dependencias/', centro_mando.editar_dependencias, name='kaiser_editar_dependencias'),
     path('api/kaiser/quests/<int:mision_id>/revision/', centro_mando.revisar_quest, name='kaiser_revisar_quest'),
 
     path("api/auth/google/", login_google, name="login_google"),

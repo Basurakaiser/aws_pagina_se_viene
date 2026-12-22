@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { kaiserApi } from "../api/client";
 import "./CentroMando.css";
+import CadenasQuests, { SelectorDependencias } from "./CadenasQuests";
 
 const ESTADOS = {
     disponible: "Disponible",
+    bloqueada: "Bloqueada",
     en_progreso: "En progreso",
     entregada: "Por revisar",
     rechazada: "Por corregir",
     completada: "Aprobada",
 };
-const VISTAS = [["resumen", "Resumen"], ["quests", "Quests"], ["revision", "Entregas"], ["equipo", "Equipo"]];
+const VISTAS = [["resumen", "Resumen"], ["quests", "Quests"], ["cadenas", "Cadenas"], ["revision", "Entregas"], ["equipo", "Equipo"]];
 const fecha = (valor) => valor ? new Intl.DateTimeFormat("es-CL", {
     dateStyle: "short", timeStyle: "short", timeZone: "America/Santiago",
 }).format(new Date(valor)) : "—";
@@ -22,7 +24,10 @@ function enlaceSeguro(valor) {
     } catch { return null; }
 }
 
+function estadoVista(q) { return q.bloqueada ? "bloqueada" : q.estado; }
+
 function Estado({ quest }) {
+    if (quest.bloqueada) return <span className="kaiser-estado estado-bloqueada">🔒 Bloqueada</span>;
     const reservada = quest.estado === "disponible" && quest.asignado_a !== "todos";
     return <span className={`kaiser-estado estado-${quest.estado}`}>{reservada ? "Reservada" : ESTADOS[quest.estado] || quest.estado}</span>;
 }
@@ -60,6 +65,7 @@ function QuestEditor({ datos, editor, cerrar, guardar, ocupado, error }) {
         roles_permitidos: inicial?.roles_permitidos || [],
         asignado_a: esEdicion ? inicial.asignado_a : "todos",
         cuenta_para_progreso: inicial?.cuenta_para_progreso ?? true,
+        prerrequisitos_ids: esEdicion ? (inicial.prerrequisitos || []).map(q => q.id) : [],
     }));
     const [localError, setLocalError] = useState("");
     const cat = categorias.find(c => String(c.id) === form.categoria_id);
@@ -120,6 +126,11 @@ function QuestEditor({ datos, editor, cerrar, guardar, ocupado, error }) {
                 </select>
             </label>
             <label className="kaiser-check"><input type="checkbox" checked={form.cuenta_para_progreso} onChange={e => cambiar("cuenta_para_progreso", e.target.checked)} /> Cuenta para el avance de la etapa</label>
+            <details className="kaiser-dep-detalle">
+                <summary>Dependencias ({form.prerrequisitos_ids.length})</summary>
+                <SelectorDependencias datos={datos} objetivoId={esEdicion ? inicial.id : null}
+                    value={form.prerrequisitos_ids} onChange={ids => cambiar("prerrequisitos_ids", ids)} disabled={ocupado} />
+            </details>
             <div className="kaiser-modal-acciones">
                 <button type="button" className="gremio-boton" onClick={cerrar} disabled={ocupado}>Cancelar</button>
                 <button type="submit" className="gremio-boton gremio-boton-principal" disabled={ocupado || !categorias.length}>{ocupado ? "Guardando…" : esEdicion ? "Guardar cambios" : lote ? `Crear ${textos.length} quests` : "Crear quest"}</button>
@@ -160,7 +171,22 @@ function Revision({ datos, quest, cerrar, guardar, ocupado, error }) {
     </Modal>;
 }
 
-function QuestCard({ quest, datos, editar, revisar, duplicar }) {
+function DependenciasEditor({ datos, quest, cerrar, guardar, ocupado, error }) {
+    const [ids, setIds] = useState(() => (quest.prerrequisitos || []).map(q => q.id));
+    return <Modal titulo={`Dependencias de quest #${quest.id}`} cerrar={cerrar} ocupado={ocupado}>
+        <form className="kaiser-form" onSubmit={e => { e.preventDefault(); guardar(ids); }}>
+            <p className="kaiser-descripcion">{quest.descripcion}</p>
+            {error && <p role="alert" className="kaiser-alerta">{error}</p>}
+            <SelectorDependencias datos={datos} objetivoId={quest.id} value={ids} onChange={setIds} disabled={ocupado} />
+            <div className="kaiser-modal-acciones">
+                <button type="button" className="gremio-boton" disabled={ocupado} onClick={cerrar}>Cancelar</button>
+                <button type="submit" className="gremio-boton gremio-boton-principal" disabled={ocupado}>{ocupado ? "Guardando…" : "Guardar dependencias"}</button>
+            </div>
+        </form>
+    </Modal>;
+}
+
+function QuestCard({ quest, datos, editar, revisar, duplicar, verCadena }) {
     const enlace = enlaceSeguro(quest.enlace_drive);
     return <article className="kaiser-quest">
         <div className="kaiser-quest-superior"><span>#{quest.id} · {quest.categoria}</span><Estado quest={quest} /></div>
@@ -177,9 +203,14 @@ function QuestCard({ quest, datos, editar, revisar, duplicar }) {
             <span>{nombreMiembro(datos, quest.asignado_a)}</span><span title={`Prioridad ${quest.prioridad} de 5`}>{"★".repeat(Math.max(0, Math.min(5, quest.prioridad)))} {quest.prioridad === 0 && "Sin prioridad"}</span><strong>{quest.recompensa_puntos} pts</strong>
             {!quest.visible_tablon && quest.estado === "disponible" && <small>Fuera del tablón activo</small>}
         </div>
+        {quest.bloqueada && <div className="kaiser-quest-bloqueo">
+            <strong>Bloqueada por {quest.bloqueantes.length} quest(s)</strong>
+            <ul>{quest.bloqueantes.slice(0, 3).map(q => <li key={q.id}>#{q.id} · {q.descripcion} — {nombreMiembro(datos, q.asignado_a)} ({ESTADOS[q.estado]})</li>)}</ul>
+        </div>}
         <div className="kaiser-quest-acciones">
             {quest.estado === "disponible" && <button className="gremio-boton" onClick={() => editar(quest)}>Editar / reservar</button>}
             {quest.estado === "entregada" && <button className="gremio-boton gremio-boton-principal" onClick={() => revisar(quest)}>Revisar entrega</button>}
+            <button className="kaiser-texto-boton" onClick={() => verCadena(quest)}>Ver cadena</button>
             <button className="kaiser-texto-boton" onClick={() => duplicar(quest)}>Duplicar</button>
         </div>
     </article>;
@@ -193,6 +224,8 @@ export default function CentroMando({ volver }) {
     const [vista, setVista] = useState("resumen");
     const [editor, setEditor] = useState(null);
     const [revision, setRevision] = useState(null);
+    const [cadenaId, setCadenaId] = useState(null);
+    const [dependencias, setDependencias] = useState(null);
     const [errorModal, setErrorModal] = useState("");
     const [ocupado, setOcupado] = useState(false);
     const [filtros, setFiltros] = useState({ texto: "", estado: "", miembro: "", categoria: "" });
@@ -214,7 +247,7 @@ export default function CentroMando({ volver }) {
         return () => { vigente = false; };
     }, []);
     const misiones = useMemo(() => datos?.misiones || [], [datos]);
-    const conteos = useMemo(() => Object.fromEntries(Object.keys(ESTADOS).map(e => [e, misiones.filter(q => q.estado === e).length])), [misiones]);
+    const conteos = useMemo(() => Object.fromEntries(Object.keys(ESTADOS).map(e => [e, misiones.filter(q => estadoVista(q) === e).length])), [misiones]);
     const eventos = useMemo(() => misiones.flatMap(q => [
         q.fecha_tomada && { q, fecha: q.fecha_tomada, tipo: "Tomó la quest" },
         q.fecha_entregada && { q, fecha: q.fecha_entregada, tipo: "Entregó la quest" },
@@ -244,20 +277,33 @@ export default function CentroMando({ volver }) {
     async function guardarRevision(decision) {
         setOcupado(true); setErrorModal(""); setMensaje("");
         try {
-            await kaiserApi.revisar(revision.id, decision);
-            setMensaje(decision.accion === "aprobar" ? "Quest aprobada. Los puntos quedaron registrados." : "Quest devuelta para correcciones.");
+            const resultado = await kaiserApi.revisar(revision.id, decision);
+            const liberadas = resultado.desbloqueadas?.length || 0;
+            setMensaje(decision.accion === "aprobar" ? `Quest aprobada. Los puntos quedaron registrados.${liberadas ? ` ${liberadas} quest(s) desbloqueadas.` : ""}` : "Quest devuelta para correcciones.");
             setRevision(null); await cargar();
         } catch (e) { setErrorModal(e.message); }
         finally { setOcupado(false); }
     }
 
+    async function guardarDependencias(ids) {
+        setOcupado(true); setErrorModal(""); setMensaje("");
+        try {
+            await kaiserApi.dependencias(dependencias.id, ids);
+            setMensaje("Dependencias actualizadas.");
+            setDependencias(null); await cargar();
+        } catch (e) { setErrorModal(e.message); }
+        finally { setOcupado(false); }
+    }
+    const verCadena = q => { setCadenaId(q.id); navegar("cadenas"); };
+    const editarDependencias = q => { setErrorModal(""); setDependencias(q); };
+
     const lista = misiones.filter(q => (
-        (!filtros.estado || q.estado === filtros.estado) &&
+        (!filtros.estado || estadoVista(q) === filtros.estado) &&
         (!filtros.miembro || q.asignado_a === filtros.miembro) &&
         (!filtros.categoria || String(q.categoria_id) === filtros.categoria) &&
         (!filtros.texto || [q.id, q.descripcion, q.categoria, q.asignado_a].join(" ").toLocaleLowerCase().includes(filtros.texto.trim().toLocaleLowerCase()))
     ));
-    const cards = (quests) => quests.length ? <div className="kaiser-quest-lista">{quests.map(q => <QuestCard key={q.id} quest={q} datos={datos} editar={q => abrirEditor("editar", q)} revisar={abrirRevision} duplicar={q => abrirEditor("nueva", q)} />)}</div>
+    const cards = (quests) => quests.length ? <div className="kaiser-quest-lista">{quests.map(q => <QuestCard key={q.id} quest={q} datos={datos} editar={q => abrirEditor("editar", q)} revisar={abrirRevision} duplicar={q => abrirEditor("nueva", q)} verCadena={verCadena} />)}</div>
         : <p className="kaiser-vacio">No hay quests que coincidan.</p>;
 
     return <main className="kaiser-panel" ref={contenedor}>
@@ -277,7 +323,7 @@ export default function CentroMando({ volver }) {
                 {vista === "resumen" && <>
                     <div className="kaiser-kpis">{[
                         ["Por revisar", conteos.entregada, "revision", {}], ["En progreso", conteos.en_progreso, "quests", { estado: "en_progreso" }],
-                        ["Disponibles", conteos.disponible, "quests", { estado: "disponible" }], ["Por corregir", conteos.rechazada, "quests", { estado: "rechazada" }],
+                        ["Disponibles", conteos.disponible, "quests", { estado: "disponible" }], ["Bloqueadas", conteos.bloqueada, "quests", { estado: "bloqueada" }], ["Por corregir", conteos.rechazada, "quests", { estado: "rechazada" }],
                         ["Aprobadas", conteos.completada, "quests", { estado: "completada" }],
                     ].map(([etiqueta, valor, destino, filtro]) => <button key={etiqueta} className="kaiser-kpi" onClick={() => navegar(destino, filtro)}><span>{etiqueta}</span><strong>{valor}</strong></button>)}</div>
                     <div className="kaiser-resumen-grid">
@@ -313,6 +359,7 @@ export default function CentroMando({ volver }) {
                     {cards(lista.slice(0, limite))}
                     {lista.length > limite && <button className="gremio-boton kaiser-mas" onClick={() => setLimite(i => i + 12)}>Mostrar más</button>}
                 </section>}
+                {vista === "cadenas" && <CadenasQuests datos={datos} seleccion={cadenaId} seleccionar={setCadenaId} editar={editarDependencias} />}
                 {vista === "revision" && <section><h2>Entregas pendientes de revisión ({conteos.entregada})</h2>
                     {cards(misiones.filter(q => q.estado === "entregada"))}
                 </section>}
@@ -330,6 +377,7 @@ export default function CentroMando({ volver }) {
             </>}
         </div>
         {datos && editor && <QuestEditor datos={datos} editor={editor} cerrar={() => setEditor(null)} guardar={guardarQuests} ocupado={ocupado} error={errorModal} />}
+        {datos && dependencias && <DependenciasEditor datos={datos} quest={dependencias} cerrar={() => setDependencias(null)} guardar={guardarDependencias} ocupado={ocupado} error={errorModal} />}
         {datos && revision && <Revision datos={datos} quest={revision} cerrar={() => setRevision(null)} guardar={guardarRevision} ocupado={ocupado} error={errorModal} />}
     </main>;
 }

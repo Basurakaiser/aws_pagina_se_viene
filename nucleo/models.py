@@ -394,6 +394,11 @@ class Mision(models.Model):
         if self.estado == 'rechazada' and not self.motivo_rechazo.strip():
             raise ValidationError({'motivo_rechazo': 'Indica qué correcciones necesita la Quest.'})
 
+        if self.pk and self.estado == 'en_progreso' and self.dependencias.exclude(
+            prerrequisito__estado='completada'
+        ).exists():
+            raise ValidationError({'estado': 'Esta Quest todavía tiene prerrequisitos sin aprobar.'})
+
         if (
             self.estado == 'en_progreso'
             and self.asignado_a != 'todos'
@@ -429,6 +434,31 @@ class Mision(models.Model):
             f"[{categoria}] "
             f"→ {self.get_asignado_a_display()}"
         )
+
+
+# ==================================================
+# DEPENDENCIAS ENTRE QUESTS
+# ==================================================
+
+class DependenciaMision(models.Model):
+    """La misión necesita la aprobación de su prerrequisito."""
+    mision = models.ForeignKey(Mision, on_delete=models.CASCADE, related_name='dependencias')
+    prerrequisito = models.ForeignKey(Mision, on_delete=models.PROTECT, related_name='desbloquea')
+
+    class Meta:
+        ordering = ['prerrequisito_id']
+        constraints = [
+            models.UniqueConstraint(fields=['mision', 'prerrequisito'], name='quest_dependencia_unica'),
+            models.CheckConstraint(check=~models.Q(mision=models.F('prerrequisito')), name='quest_sin_autodependencia'),
+        ]
+
+    def __str__(self):
+        return f'Quest #{self.mision_id} requiere #{self.prerrequisito_id}'
+
+
+class ControlDependencias(models.Model):
+    """Fila única para serializar modificaciones del grafo de dependencias."""
+    revision = models.PositiveBigIntegerField(default=0)
 
 
 # ==================================================

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import "./TablonQuests.css";
 
@@ -16,7 +16,10 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
 
     const [misiones, setMisiones] = useState([]);
 
-    const [misionSeleccionada, setMisionSeleccionada] = useState(null);
+    const [misionSeleccionadaId, setMisionSeleccionadaId] = useState(null);
+    const misionSeleccionada = misiones.find(q => q.id === misionSeleccionadaId);
+    const [bloqueoAbierto, setBloqueoAbierto] = useState(false);
+    const dialogoBloqueo = useRef(null);
 
     const [cargando, setCargando] = useState(true);
 
@@ -36,7 +39,8 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
             setCargando(true);
             setError("");
             setMisiones([]);
-            setMisionSeleccionada(null);
+            setMisionSeleccionadaId(null);
+            setBloqueoAbierto(false);
 
             if (!USUARIO_ACTUAL) {
                 setError("Selecciona un aventurero antes de abrir el tablón.");
@@ -62,9 +66,32 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
             }
         };
         cargar();
-        return () => { cancelado = true; };
+        // Mantener visibles las cadenas y desbloqueos actuales sin cambiar la
+        // rotación de los pergaminos que ya estaban en el tablón.
+        const refrescar = async () => {
+            if (document.visibilityState !== "visible" || !USUARIO_ACTUAL) return;
+            try {
+                const datos = await misionesApi.disponibles(USUARIO_ACTUAL);
+                if (cancelado || !Array.isArray(datos?.lista_misiones)) return;
+                setMisiones(anteriores => {
+                    const rotaciones = new Map(anteriores.map(q => [q.id, q.rotacion]));
+                    return datos.lista_misiones.map(q => ({ ...q, rotacion: rotaciones.get(q.id) ?? (Math.random() * 8 - 4) }));
+                });
+            } catch {
+                // Una interrupción puntual no destruye la vista existente.
+                // El servidor volverá a comprobar el estado al tomar una misión.
+            }
+        };
+        const intervalo = setInterval(refrescar, 30000);
+        return () => { cancelado = true; clearInterval(intervalo); };
     }, [USUARIO_ACTUAL, reintento]);
 
+
+    useEffect(() => {
+        const d = dialogoBloqueo.current;
+        if (bloqueoAbierto && misionSeleccionada && d && !d.open) d.showModal();
+        else if ((!bloqueoAbierto || !misionSeleccionada) && d?.open) d.close();
+    }, [bloqueoAbierto, misionSeleccionada]);
 
     const cargarMisiones = () => {
         // Reintenta la carga sin cambiar el usuario seleccionado.
@@ -79,7 +106,8 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
 
         if (tomandoMision) return;
 
-        setMisionSeleccionada(mision);
+        setMisionSeleccionadaId(mision.id);
+        setBloqueoAbierto(Boolean(mision.bloqueada));
     };
 
 
@@ -89,7 +117,7 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
 
     const tomarMision = async () => {
 
-        if (!misionSeleccionada) return;
+        if (!misionSeleccionada || misionSeleccionada.bloqueada) return;
         if (tomandoMision) return;
 
         if (!USUARIO_ACTUAL) {
@@ -138,6 +166,7 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
             );
 
             setTomandoMision(false);
+            cargarMisiones();
         }
     };
 
@@ -236,20 +265,22 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
                 className="tablon-boton-tomar"
                 onClick={tomarMision}
                 disabled={
-                    !misionSeleccionada ||
+                    !misionSeleccionada || misionSeleccionada.bloqueada ||
                     tomandoMision ||
                     !USUARIO_ACTUAL
                 }
             >
                 {tomandoMision
                     ? "Tomando Quest..."
-                    : "Tomar misión"}
+                    : misionSeleccionada?.bloqueada ? "🔒 Quest bloqueada" : "Tomar misión"}
             </button>
 
 
             {/* =========================
                 CONTENEDOR
             ========================= */}
+
+            <button type="button" className="tablon-boton-actualizar gremio-boton" disabled={cargando || tomandoMision} onClick={cargarMisiones}>↻ Actualizar</button>
 
             <div className="tablon-contenido">
 
@@ -352,7 +383,7 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
                                         seleccionada
                                             ? "seleccionada"
                                             : ""
-                                    }`
+                                    } ${mision.bloqueada ? "tablon-pergamino-bloqueado" : ""}`
                                 }
 
                                 data-pergamino={String(mision.numero_pergamino || "1").toLowerCase()}
@@ -365,6 +396,7 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
                                 role="button"
                                 tabIndex={0}
                                 aria-pressed={seleccionada}
+                                aria-label={`${mision.descripcion.split("\n")[0]}${mision.bloqueada ? " — bloqueada, ver requisitos" : ""}`}
                                 onKeyDown={(e) => { if(e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionarMision(mision); } }}
                                 onClick={() =>
                                     seleccionarMision(
@@ -438,6 +470,14 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
                                     </div>
 
                                 </div>
+                                {mision.bloqueada && <div className="tablon-cadenas" aria-hidden="true">
+                                    <div className="tablon-cadena-metal tablon-cadena-a">{Array.from({length: 16}, (_, i) => <span key={i}/>)}</div>
+                                    <div className="tablon-cadena-metal tablon-cadena-b">{Array.from({length: 16}, (_, i) => <span key={i}/>)}</div>
+                                    <div className="tablon-sello-bloqueo">
+                                        <strong>🔒 Bloqueada</strong>
+                                        <small>{mision.bloqueantes.length} requisito(s) · Ver cadena</small>
+                                    </div>
+                                </div>}
 
                             </div>
 
@@ -446,6 +486,29 @@ function TablonQuests({ cambiarPantalla, usuarioActivo }) {
 
             </div>
 
+            <dialog className="tablon-dialogo-bloqueo" ref={dialogoBloqueo} aria-labelledby="tablon-bloqueo-titulo" onCancel={e => { e.preventDefault(); setBloqueoAbierto(false); }}>
+                {misionSeleccionada && <>
+                    <h2 id="tablon-bloqueo-titulo">{misionSeleccionada.bloqueada ? "🔒 Quest bloqueada" : "Quest desbloqueada"}</h2>
+                    <p className="tablon-bloqueo-descripcion">{misionSeleccionada.descripcion.split("\n")[0]}</p>
+                    {misionSeleccionada.bloqueada
+                        ? <p>Estas misiones necesitan la aprobación de Kaiser antes de que puedas tomarla.</p>
+                        : <p>Todos los requisitos fueron aprobados. Ya puedes tomar esta Quest si sigue disponible para ti.</p>}
+                    <ul className="tablon-lista-requisitos">
+                        {(misionSeleccionada.prerrequisitos || []).map(q => <li key={q.id} className={q.estado === "completada" ? "requisito-aprobado" : ""}>
+                            <strong>{q.estado === "completada" ? "✓" : "🔗"} #{q.id} · {q.descripcion}</strong>
+                            <span>{q.bloqueada ? "Bloqueada por requisitos previos" : ({ disponible: "Disponible", en_progreso: "En progreso", entregada: "Pendiente de revisión", rechazada: "Requiere correcciones", completada: "Aprobada" })[q.estado] || q.estado}</span>
+                            <small>{q.aventurero ? `${q.estado === "disponible" ? "Reservada para" : "Responsable"}: ${q.aventurero}` : "Sin responsable asignado"}{!q.publicada && q.estado !== "completada" && q.estado === "disponible" ? " · Fuera de la etapa activa" : ""}</small>
+                        </li>)}
+                    </ul>
+                    {(misionSeleccionada.bloqueantes_raiz || []).some(q => !(misionSeleccionada.bloqueantes || []).some(p => p.id === q.id)) && <>
+                        <h3>Al comienzo de la cadena</h3>
+                        <ul className="tablon-lista-requisitos">{misionSeleccionada.bloqueantes_raiz.map(q => <li key={q.id}>
+                            <strong>#{q.id} · {q.descripcion}</strong><small>{q.aventurero || "Sin responsable"} · {({ disponible: "Disponible", en_progreso: "En progreso", entregada: "Por revisar", rechazada: "Por corregir" })[q.estado] || q.estado}</small>
+                        </li>)}</ul>
+                    </>}
+                    <button className="gremio-boton gremio-boton-principal" type="button" onClick={() => setBloqueoAbierto(false)}>Cerrar</button>
+                </>}
+            </dialog>
         </main>
     );
 }

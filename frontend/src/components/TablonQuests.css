@@ -392,3 +392,35 @@
     .tablon-roles { font-size:14px; }
     .tablon-mensaje,.tablon-error { grid-column:1/-1; font-size:18px; padding:12px; text-align:center; }
 }
+
+/* El pergamino histórico se conserva; las misiones bloqueadas llevan un
+   overlay de eslabones metálicos y un sello que permite inspeccionarlas. */
+.tablon-pergamino-bloqueado { --brillo-quest: 133, 104, 81; }
+.tablon-pergamino-bloqueado .tablon-imagen-pergamino { filter:brightness(.78) saturate(.7) drop-shadow(5px 10px 8px #0009); }
+.tablon-pergamino-bloqueado:hover .tablon-imagen-pergamino,.tablon-pergamino-bloqueado.seleccionada .tablon-imagen-pergamino { filter:brightness(.86) saturate(.75) drop-shadow(0 0 11px #a78057); }
+.tablon-cadenas { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:9; }
+.tablon-cadena-metal { position:absolute; display:flex; justify-content:center; align-items:center; width:110%; left:-5%; height:32px; filter:drop-shadow(2px 4px 2px #000a); }
+.tablon-cadena-a { top:14%; transform:rotate(-10deg); }
+.tablon-cadena-b { bottom:13%; transform:rotate(10deg); }
+.tablon-cadena-metal span { display:block; flex:1 1 34px; max-width:38px; min-width:15px; height:26px; border:6px solid #49433c; border-radius:48%; box-shadow:inset 1px 2px 1px #d6c7a5,inset -1px -2px 1px #1a1815,1px 1px 1px #7b7161; background:transparent; margin-left:-6px; }
+.tablon-cadena-metal span:nth-child(even) { height:13px; border-width:4px; z-index:1; }
+.tablon-sello-bloqueo { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); display:grid; text-align:center; gap:2px; width:max-content; max-width:88%; background:#35271c; color:#ffe0aa; border:2px solid #9e7950; box-shadow:0 5px 9px #0008; border-radius:5px; padding:8px 12px; }
+.tablon-sello-bloqueo strong { font-size:17px; }
+.tablon-sello-bloqueo small { font-size:13px; }
+.tablon-boton-actualizar { position:absolute; top:20px; right:20px; z-index:1000; }
+.tablon-dialogo-bloqueo { width:min(92vw,530px); max-height:86dvh; overflow:auto; color:#49311b; background:#f2dcb1; border:4px double #956c35; border-radius:9px; padding:22px; text-align:left; font:16px/1.45 Georgia,serif; }
+.tablon-dialogo-bloqueo::backdrop { background:#120b07c9; backdrop-filter:blur(3px); }
+.tablon-dialogo-bloqueo h2 { font:700 24px Georgia,serif; color:#4c2b18; margin:0 0 12px; }
+.tablon-bloqueo-descripcion { font-weight:bold; overflow-wrap:anywhere; }
+.tablon-lista-requisitos { list-style:none; padding:0; margin:14px 0; display:grid; gap:8px; }
+.tablon-lista-requisitos li { display:grid; gap:4px; padding:10px; border:1px solid #bd915d; border-radius:5px; background:#edc894; overflow-wrap:anywhere; }
+.tablon-lista-requisitos li.requisito-aprobado { background:#dce6bc; border-color:#879655; }
+.tablon-lista-requisitos small { color:#684621; }
+@media(max-width:900px), (hover:none) and (max-width:1100px) {
+    .tablon-boton-actualizar { top:62px; right:12px; padding:6px 12px; min-height:36px!important; font-size:14px!important; }
+    .tablon-contenido { padding-top:110px; }
+    .tablon-pergamino-bloqueado .tablon-datos-mision { padding-bottom:88px; }
+    .tablon-cadena-a { top:auto; bottom:53px; transform:rotate(-6deg); }
+    .tablon-cadena-b { bottom:30px; transform:rotate(6deg); }
+    .tablon-sello-bloqueo { bottom:9px; }
+}

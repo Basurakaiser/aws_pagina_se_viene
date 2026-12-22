@@ -8,6 +8,7 @@ from .miembros import AVENTUREROS, ROLES_POR_USUARIO
 from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, NotAuthenticated, ValidationError
 from .auth_google import obtener_aventurero_autenticado
+from .dependencias import estado_dependencias, obtener_grafo
 
 from rest_framework import viewsets
 from rest_framework.decorators import api_view
@@ -166,6 +167,7 @@ def obtener_mision_aleatoria(request):
     )
 
     lista_misiones = []
+    grafo = obtener_grafo()
 
     for mision in misiones:
         if rol_usuario not in roles_de_mision(mision):
@@ -178,6 +180,7 @@ def obtener_mision_aleatoria(request):
         ]
 
         lista_misiones.append({
+            **estado_dependencias(mision, grafo),
             'id': mision.id,
             'categoria_id': mision.categoria_id,
             'categoria': mision.categoria.nombre,
@@ -356,6 +359,13 @@ def tomar_mision(
             },
             status=status.HTTP_400_BAD_REQUEST
         )
+
+    dependencias = estado_dependencias(mision)
+    if dependencias['bloqueada']:
+        return Response({
+            'error': 'Esta Quest está bloqueada hasta aprobar todos sus prerrequisitos.',
+            'bloqueantes': dependencias['bloqueantes'],
+        }, status=status.HTTP_409_CONFLICT)
 
     ya_tiene_mision = (
         Mision.objects
