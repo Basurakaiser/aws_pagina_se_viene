@@ -96,14 +96,14 @@ export const PERSONAJES = {
     },
 
 
-    skere: {
-        id: "skere",
-        nombre: "Martín Skerr",
-        rol: "Programador",
-        imagenTaberna: "/recursos/imagenes/personajes/skere1.webp",
-        imagenDialogo: "/recursos/imagenes/personajes/skere2.webp",
+    lea: {
+        id: "lea",
+        nombre: "Lea",
+        rol: "Beta Tester",
+        imagenTaberna: "/recursos/imagenes/personajes/lea1.webp",
+        imagenDialogo: "/recursos/imagenes/personajes/lea2.webp",
         puntos: 0,
-        dialogos: ["¿Qué necesitas?", "Estoy revisando algunas tareas de programación."],
+        dialogos: ["¡Hola! Estoy probando las entregas del gremio."],
         archivos: []
     },
     firitoz: {

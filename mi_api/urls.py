@@ -73,6 +73,12 @@ urlpatterns = [
         name='ranking_miembros'
     ),
 
+    path(
+        'api/ranking/mensual/',
+        views.ranking_mensual,
+        name='ranking_mensual'
+    ),
+
     # ==================================================
     # MISIONES
     # ==================================================
@@ -95,6 +101,9 @@ urlpatterns = [
         name='tomar_mision'
     ),
 
+    path('api/conversaciones/guardar/', views.guardar_conversacion, name='guardar_conversacion'),
+    path('api/misiones/mias/', views.mis_quests, name='mis_quests'),
+    path('api/misiones/<int:mision_id>/abandonar/', views.abandonar_mision, name='mision_abandonar'),
     path(
         'api/misiones/<int:mision_id>/entregar/',
         views.entregar_mision,

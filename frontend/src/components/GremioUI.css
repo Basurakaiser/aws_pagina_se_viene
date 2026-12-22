@@ -1,0 +1,19 @@
+/* Controles comunes, con contraste suficiente sobre cuero y pergamino. */
+*, *::before, *::after { box-sizing:border-box; }
+#root { width:100%; max-width:none; border:0; }
+.gremio-boton { display:inline-flex; align-items:center; justify-content:center; gap:.4em; min-height:44px; padding:10px 16px; border:2px solid #b78a47; border-radius:6px; background:linear-gradient(#6b401e,#392310); color:#fff0ce; font:bold 16px Georgia,serif; cursor:pointer; text-align:center; text-decoration:none; box-shadow:0 3px 8px #0005; }
+.gremio-boton:hover:not(:disabled) { background:linear-gradient(#88602c,#4d3119); }
+.gremio-boton:disabled { opacity:.55; cursor:not-allowed; }
+.gremio-boton:focus-visible, button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline:3px solid #fbc957; outline-offset:3px; }
+.gremio-boton.gremio-boton-peligro { background:linear-gradient(#943d31,#631f1e); border-color:#c98469; }
+.gremio-boton.secundario { background:#f4e0b9; color:#442a17; border-color:#9b7141; }
+.gremio-boton.gremio-boton-principal { background:linear-gradient(#f1cf7d,#c69a41); color:#39210f; border-color:#805522; }
+.gremio-aviso { position:fixed; top:16px; right:16px; z-index:99999; max-width:min(340px,calc(100vw - 32px)); display:flex; flex-direction:column; gap:5px; text-align:left; background:#3e2818; border:2px solid #e7bb69; color:#ffe9bc; border-radius:8px; padding:12px 16px; font:16px/1.4 Georgia,serif; box-shadow:0 6px 20px #0009; cursor:pointer; }
+.gremio-aviso.rechazo { background:#5f2922; border-color:#f3ac89; }
+.gremio-aviso small { color:#ffe0b6; }
+@media(max-width:900px), (hover:none) and (max-width:1100px) {
+ .gremio-aviso { position:relative; inset:auto; max-width:none; width:100%; margin:0 0 14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .gremio-boton { transition:none; }
+}

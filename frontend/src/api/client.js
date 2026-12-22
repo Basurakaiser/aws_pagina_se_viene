@@ -123,7 +123,8 @@ async function request(url, options = {}) {
 
  export const proyectoApi = {
      dashboard: () => request("/dashboard/"),
-     ranking: () => request("/ranking/")
+     ranking: () => request("/ranking/"),
+     rankingMensual: () => request("/ranking/mensual/")
  };
 
  export const dashboardApi = {
@@ -141,6 +142,10 @@ async function request(url, options = {}) {
 // ==================================================
 
 export const misionesApi = {
+    mias: () => request("/misiones/mias/"),
+
+    abandonar: (id) => request(`/misiones/${id}/abandonar/`, { method: "POST", body: "{}" }),
+
     disponibles: () =>
         request("/mision-aleatoria/"),
 
@@ -196,6 +201,10 @@ export const miembrosApi = {
 // ==================================================
 
 export const publicacionesApi = {
+    guardarConversacion: (datos) => request("/conversaciones/guardar/", {
+        method: "POST", body: JSON.stringify(datos),
+    }),
+
     listar: () =>
         request("/publicaciones/"),
 

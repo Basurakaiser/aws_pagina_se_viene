@@ -224,6 +224,7 @@ class Mision(models.Model):
         ('musico', 'Músico'),
         ('hibrido', 'Híbrido'),
         ('escritor', 'Escritor'),
+        ('beta_tester', 'Beta Tester'),
     ]
 
     MIEMBROS_CHOICES = [
@@ -253,6 +254,10 @@ class Mision(models.Model):
         (
             'entregada',
             '📨 Pendiente de Revisión'
+        ),
+        (
+            'rechazada',
+            'Quest rechazada (requiere correcciones)'
         ),
         (
             'completada',
@@ -381,8 +386,13 @@ class Mision(models.Model):
         verbose_name="Fecha de aprobación"
     )
 
+    motivo_rechazo = models.TextField(blank=True, default='', verbose_name="Motivo del rechazo")
+    fecha_revision = models.DateTimeField(null=True, blank=True, verbose_name="Última revisión")
+
     def clean(self):
         super().clean()
+        if self.estado == 'rechazada' and not self.motivo_rechazo.strip():
+            raise ValidationError({'motivo_rechazo': 'Indica qué correcciones necesita la Quest.'})
 
         if (
             self.estado == 'en_progreso'

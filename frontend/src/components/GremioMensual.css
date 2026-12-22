@@ -1,0 +1,51 @@
+.honor-sala { position:fixed; inset:0; overflow:auto; padding:clamp(12px,2.5vw,34px); text-align:left; font-family:Georgia,serif; background:linear-gradient(#180c06a8,#170c06dd),url("/recursos/imagenes/taberna3.png") center/cover fixed; color:#ffe8b7; }
+.honor-cabecera { text-align:center; max-width:1250px; margin:4px auto 24px; }
+.honor-cabecera>span { font-size:38px; color:#f4cb74; }
+.honor-cabecera h1 { font:bold clamp(33px,5vw,64px)/1.1 Georgia,serif; color:#ffdf92; text-shadow:0 3px 6px #000; margin:6px 0 10px; letter-spacing:0; }
+.honor-cabecera p { font-size:clamp(17px,2vw,25px); text-transform:capitalize; color:#f8dbab; }
+.honor-contenido { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,300px); gap:24px; max-width:1250px; margin:auto; align-items:start; }
+.honor-contenido.sin-premio { grid-template-columns:1fr; max-width:1000px; }
+.honor-tablero { min-width:0; padding:clamp(12px,2.4vw,28px); background:linear-gradient(#21130c77,#21130cc4),url("/recursos/imagenes/madera.webp") center/cover; border:6px double #c08d48; box-shadow:0 10px 36px #000a,inset 0 0 20px #0009; border-radius:10px; }
+.honor-tablero h2 { font:bold clamp(20px,2.5vw,30px) Georgia,serif; color:#f6d590; text-align:center; margin:0 0 20px; }
+.honor-podio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:end; margin:10px 0 30px; }
+.honor-campeon { min-width:0; text-align:center; display:flex; flex-direction:column; align-items:center; padding:10px 8px 14px; border:2px solid #a98865; background:linear-gradient(#74563a,#322014); border-radius:9px; color:#f7e4c3; box-shadow:0 5px 14px #0009; }
+.honor-lugar-1 { grid-column:2; grid-row:1; border-color:#f2cb6f; background:linear-gradient(#95652b,#412815); padding-top:18px; }
+.honor-lugar-2 { grid-column:1; grid-row:1; border-color:#bdc4c7; }
+.honor-lugar-3 { grid-column:3; grid-row:1; border-color:#c58b5a; }
+.honor-medalla { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; background:#eadfcd; color:#4e3524; box-shadow:0 2px 5px #0008; font-size:25px; font-weight:bold; }
+.honor-lugar-1 .honor-medalla { background:linear-gradient(#fff0a7,#be8a36); color:#533917; font-size:34px; }
+.honor-lugar-3 .honor-medalla { background:#bc875a; }
+.honor-retrato { width:100%; height:clamp(95px,16vw,190px); object-fit:contain; filter:drop-shadow(0 5px 6px #0008); }
+.honor-lugar-1 .honor-retrato { height:clamp(110px,18vw,220px); }
+.honor-campeon h3 { font-size:clamp(16px,2vw,24px); margin:5px 0; overflow-wrap:anywhere; }
+.honor-campeon strong { color:#f9d46f; font-size:clamp(20px,2.4vw,28px); }
+.honor-campeon small { font-size:13px; line-height:1.3; margin-top:5px; }
+.honor-sin-lider { grid-column:1/-1; padding:25px; color:#f6d5a1; text-align:center; }
+.honor-empate { text-align:center; margin:0 0 18px; color:#ffdc8f; }
+.honor-tabla { width:100%; table-layout:fixed; border-collapse:collapse; background:#e9c895; color:#432715; font-size:16px; border:2px solid #b18a4f; }
+.honor-tabla thead { background:#8c5d31; color:#fff0c9; }
+.honor-tabla td,.honor-tabla th { padding:9px 8px; text-align:center; border-bottom:1px solid #b88d56; overflow-wrap:anywhere; }
+.honor-tabla th:nth-child(1) { width:18%; }
+.honor-tabla th:nth-child(2) { width:46%; text-align:left; }
+.honor-tabla th:nth-child(3) { width:20%; }
+.honor-tabla tbody th div { display:flex; gap:8px; align-items:center; }
+.honor-tabla img { width:36px; height:42px; object-fit:contain; flex-shrink:0; }
+.honor-primero { background:#f5dea2; }
+.honor-resumen { display:flex; gap:12px; margin:18px 0; }
+.honor-resumen div { flex:1; padding:12px; text-align:center; border:1px solid #987038; border-radius:6px; background:#382614; display:grid; gap:6px; }
+.honor-resumen strong { color:#f3ca71; font-size:30px; }
+.honor-resumen span,.honor-nota { font-size:14px; line-height:1.45; }
+.honor-recompensa { text-align:center; padding:22px; color:#4b2c16; background:radial-gradient(ellipse at center,#f9e6bd,#d8ad6e); border:6px double #996b32; border-radius:10px; box-shadow:0 12px 30px #0009; }
+.honor-recompensa h2 { font:bold 27px Georgia,serif; color:#4c2b17; }
+.honor-sello { color:#8d5829; font-size:35px; }
+.honor-cofre { position:relative; width:min(180px,95%); height:122px; margin:22px auto; border:4px solid #bb8a41; border-radius:35px 35px 9px 9px; box-shadow:0 10px 15px #53351c88,inset 0 0 12px #211208; background:linear-gradient(90deg,transparent 10%,#c49a58 10%,#755026 18%,transparent 18%,transparent 81%,#c49a58 81%,#755026 89%,transparent 89%), repeating-linear-gradient(0deg,#54351c 0px,#8f5d2d 17px,#382010 19px,#54351c 21px); }
+.honor-cofre::before { content:""; position:absolute; top:43%; left:-4px; right:-4px; height:7px; background:linear-gradient(#efc77c,#765020); border:1px solid #5d3b1b; }
+.honor-cofre span { display:block; position:absolute; top:33%; left:50%; transform:translateX(-50%); width:32px; height:40px; border:3px solid #a16b2d; border-radius:5px; background:linear-gradient(#efc877,#b98b43); box-shadow:0 3px 4px #0006; }
+.honor-cofre span::after { content:""; position:absolute; top:10px; left:9px; width:8px; height:17px; border-radius:5px 5px 2px 2px; background:#4e2f17; }
+.honor-recompensa>strong { font-size:23px; line-height:1.3; display:block; }
+.honor-recompensa p { margin:12px 0; font-size:16px; line-height:1.45; }
+.honor-fecha { padding:12px; border-block:1px solid #aa7c42; font-weight:bold; font-size:22px; }
+.honor-mensaje { padding:20px; margin:20px auto; text-align:center; max-width:550px; background:#372315; border:1px solid #c08d48; }
+.honor-mensaje button { margin:10px; }
+@media(max-width:900px) { .honor-contenido { grid-template-columns:1fr; } .honor-recompensa { max-width:none; } .honor-campeon { padding-inline:4px; } }
+@media(max-width:480px) { .honor-podio { gap:5px; } .honor-tablero { padding:10px; border-width:4px; } .honor-medalla { width:34px;height:34px;font-size:19px; } .honor-lugar-1 .honor-medalla { font-size:26px; } .honor-campeon small { font-size:11px; } .honor-tabla { font-size:13px; } .honor-tabla td,.honor-tabla th { padding:7px 3px; } .honor-tabla img { width:23px;height:32px; } .honor-tabla tbody th div { gap:4px; } }

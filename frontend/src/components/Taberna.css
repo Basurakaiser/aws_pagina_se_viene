@@ -44,9 +44,9 @@ body {
     --ruoye-ancho: 600px;
 
     /* LEA */
-    --lea-x: -2%;
-    --lea-y: 22%;
-    --lea-ancho: 420px;
+    --lea-x: 18%;
+    --lea-y: 35%;
+    --lea-ancho: clamp(180px, 23vw, 440px);
 
     /* VICHO */
     --vicho-x: 73%;
@@ -1600,7 +1600,7 @@ body {
         );
 }
 
-/* TABERNA 4 - Martín Skerr y Firitoz */
+/* TABERNA 4 - Lea y Firitoz */
 .taberna-sala4-contenido {
     position: absolute;
     inset: 0;
@@ -1608,10 +1608,10 @@ body {
     pointer-events: none;
 }
 .taberna-sala4-contenido .taberna-npc { pointer-events: auto; }
-.taberna-npc-skere { left: 18%; top: 35%; width: clamp(180px, 23vw, 440px); }
+
 .taberna-npc-firitoz { left: 62%; top: 35%; width: clamp(180px, 23vw, 440px); }
 @media (max-width: 700px) {
-    .taberna-npc-skere { left: 7%; width: 38vw; }
+    .taberna-sala4-contenido .taberna-npc-lea { left: 7%; width: 38vw; }
     .taberna-npc-firitoz { left: 55%; width: 38vw; }
 }
 
