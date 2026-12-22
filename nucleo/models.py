@@ -224,6 +224,7 @@ class Mision(models.Model):
         ('musico', 'Músico'),
         ('hibrido', 'Híbrido'),
         ('escritor', 'Escritor'),
+        ('beta_tester', 'Beta Tester'),
     ]
 
     MIEMBROS_CHOICES = [

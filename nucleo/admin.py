@@ -2,6 +2,7 @@ from django.contrib import admin
 from django import forms
 from django.utils import timezone
 from django.utils.html import format_html
+from .miembros import AVENTUREROS
 
 from .models import (
     Etapa,
@@ -31,6 +32,13 @@ class MisionAdminForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+        # Esta opción sigue visible para editar registros históricos sin reasignarlos.
+        asignado_actual = self.instance.asignado_a
+        self.fields['asignado_a'].choices = [
+            (valor, nombre) for valor, nombre in Mision.MIEMBROS_CHOICES
+            if valor in AVENTUREROS or valor in ('todos', asignado_actual)
+        ]
 
         if self.instance and self.instance.pk:
             roles_guardados = self.instance.roles_permitidos or ""

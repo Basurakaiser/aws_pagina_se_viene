@@ -1,0 +1,76 @@
+.gremio-mensual {
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    padding: 32px 24px;
+    box-sizing: border-box;
+    background: linear-gradient(#1d100cda, #1d100cf5), url("/recursos/imagenes/taberna3.png") center / cover fixed;
+    color: #422816;
+    font-family: Georgia, "Times New Roman", serif;
+    text-align: left;
+}
+.gremio-mensual-panel {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 28px 38px;
+    background: linear-gradient(135deg, #f6e1b4, #e3bd7a);
+    border: 4px double #a77336;
+    border-radius: 9px;
+    box-shadow: 0 12px 48px #070301c0, inset 0 0 48px #9c5c2945;
+}
+.gremio-mensual-cabecera { text-align: center; position: relative; }
+.gremio-mensual h1, .gremio-mensual h2 { font-family: inherit; color: #573216; font-weight: bold; letter-spacing: 0; }
+.gremio-mensual h1 { margin: 18px 0 8px; font-size: 35px; line-height: 1.15; }
+.gremio-mensual-volver, .gremio-mensual-error button {
+    display: block;
+    padding: 9px 15px;
+    background: #58341d;
+    color: #ffe8b4;
+    font: bold 14px Georgia, serif;
+    border: 1px solid #8b5527;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.gremio-mensual button:focus-visible { outline: 3px solid #92652e; outline-offset: 3px; }
+.gremio-mensual-periodo { color: #794824; text-transform: capitalize; font-size: 19px; margin-bottom: 22px; }
+.gremio-mensual-resumen {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+    margin: 0 0 18px;
+}
+.gremio-mensual-resumen > div {
+    padding: 14px 12px;
+    background: #b9894530;
+    border: 1px solid #b78346;
+    border-radius: 6px;
+    text-align: center;
+}
+.gremio-mensual-resumen span, .gremio-mensual-resumen small { display: block; font-size: 13px; }
+.gremio-mensual-resumen strong { display: block; font-size: 26px; line-height: 1.15; margin-top: 6px; }
+.gremio-mensual-lider { background: #bb83394a !important; }
+.gremio-mensual-premio {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0 0 22px;
+    padding: 16px 20px;
+    background: linear-gradient(120deg, #58361d, #7b5129);
+    color: #ffe6ac;
+    border: 2px solid #b78642;
+    border-radius: 6px;
+}
+.gremio-mensual-premio-icono { font-size: 38px; }
+.gremio-mensual-premio h2 { color: #ffe3a2; font-size: 17px; margin-bottom: 4px; }
+.gremio-mensual-premio strong { font-size: 22px; }
+.gremio-mensual-premio p { font-size: 14px; margin-top: 5px; }
+.gremio-mensual-titulo-ranking { font-size: 22px; margin-bottom: 10px; }
+.gremio-mensual-tabla { border-collapse: collapse; width: 100%; font-size: 16px; }
+.gremio-mensual-tabla thead { background: #704825; color: #ffebbc; }
+.gremio-mensual-tabla th, .gremio-mensual-tabla td { padding: 7px 12px; text-align: center; border-bottom: 1px solid #b7864c80; }
+.gremio-mensual-tabla th:nth-child(2), .gremio-mensual-tabla th[scope="row"] { text-align: left; }
+.gremio-mensual-tabla th[scope="row"] img { width: 30px; height: 35px; object-fit: contain; margin-right: 12px; vertical-align: middle; }
+.gremio-mensual-primero { background: #d3a84c65; }
+.gremio-mensual-nota { margin: 16px 0 0; color: #6a4725; font-size: 13px; }
+.gremio-mensual-error { padding: 16px; background: #f2cca5; border: 1px solid #ac5932; }
+.gremio-mensual-error button { margin-top: 12px; }

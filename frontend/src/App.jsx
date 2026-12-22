@@ -12,6 +12,7 @@ const TablonQuests = lazy(() => import("./components/TablonQuests"));
 const QuestActiva = lazy(() => import("./components/QuestActiva"));
 const NPC = lazy(() => import("./components/NPC/NPC"));
 const MiPersonaje = lazy(() => import("./components/MiPersonaje"));
+const GremioMensual = lazy(() => import("./components/GremioMensual"));
 
 const USUARIOS_TABERNA = [
     "kaiser",
@@ -19,7 +20,7 @@ const USUARIOS_TABERNA = [
     "ruoye",
     "vicho",
     "walalan",
-    "skere",
+    "lea",
     "firitoz",
     "yurishin",
     "bentron",
@@ -171,6 +172,10 @@ function App() {
                         terminarRegresoQuest={terminarRegresoQuest}
                         usuarioActivo={usuarioActivo}
                     />
+                )}
+
+                {pantalla === "gremioMensual" && (
+                    <GremioMensual volver={() => setPantalla("taberna")} />
                 )}
 
                 {pantalla === "tablon" && (

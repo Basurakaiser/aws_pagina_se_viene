@@ -1,6 +1,10 @@
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
-from django.db.models import Sum
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from django.db.models import Count, Sum
+from .miembros import AVENTUREROS, ROLES_POR_USUARIO
 from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, NotAuthenticated
 from .auth_google import obtener_aventurero_autenticado
@@ -125,22 +129,6 @@ def detalle_etapa(request, numero_etapa):
     })
 
 
-# Roles de los aventureros (selector temporal de personajes).
-ROLES_POR_USUARIO = {
-    'kaiser': 'programador',
-    'lea': 'programador',
-    'hisoka': 'programador',
-    'ruoye': 'dibujante',
-    'vicho': 'hibrido',
-    'kano': 'musico',
-    'walalan': 'escritor',
-    'skere': 'programador',
-    'firitoz': 'programador',
-    'yurishin': 'dibujante',
-    'bentron': 'escritor',
-}
-
-
 def roles_de_mision(mision):
     return {
         rol.strip().lower()
@@ -184,7 +172,7 @@ def obtener_mision_aleatoria(request):
             continue
 
         roles_lista = [
-            rol.strip().capitalize()
+            dict(Mision.ROL_CHOICES).get(rol.strip().lower(), rol.strip().capitalize())
             for rol in mision.roles_permitidos.split(',')
             if rol.strip()
         ]
@@ -292,13 +280,7 @@ def tomar_mision(
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    usuarios_validos = {
-        valor
-        for valor, _ in Mision.MIEMBROS_CHOICES
-        if valor not in ('todos', 'lea', 'hisoka')
-    }
-
-    if usuario not in usuarios_validos:
+    if usuario not in AVENTUREROS:
         return Response(
             {
                 'error': 'El usuario indicado no es válido.'
@@ -590,7 +572,7 @@ def ranking_miembros(request):
     ranking = []
 
     for valor, nombre in Mision.MIEMBROS_CHOICES:
-        if valor in ('todos', 'lea', 'hisoka'):
+        if valor not in AVENTUREROS:
             continue
 
         misiones = (
@@ -636,6 +618,77 @@ def ranking_miembros(request):
 
     return Response({
         'ranking': ranking
+    })
+
+
+# ==================================================
+# RANKING DEL MES (horario de Chile)
+# ==================================================
+
+@api_view(['GET'])
+def ranking_mensual(request):
+    aventurero_actual(request)
+    zona = ZoneInfo('America/Santiago')
+    ahora = timezone.localtime(timezone.now(), zona)
+    inicio = datetime(ahora.year, ahora.month, 1, tzinfo=zona)
+    fin = datetime(
+        ahora.year + (ahora.month == 12),
+        ahora.month % 12 + 1,
+        1,
+        tzinfo=zona,
+    )
+
+    totales = {
+        fila['asignado_a']: fila
+        for fila in Mision.objects.filter(
+            asignado_a__in=AVENTUREROS,
+            estado='completada',
+            fecha_completada__gte=inicio,
+            fecha_completada__lt=fin,
+            fecha_completada__lte=ahora,
+        ).values('asignado_a').annotate(
+            puntos=Sum('recompensa_puntos'),
+            misiones_completadas=Count('id'),
+        )
+    }
+
+    ranking = [
+        {
+            'usuario': usuario,
+            'nombre': nombre,
+            'puntos': totales.get(usuario, {}).get('puntos', 0),
+            'misiones_completadas': totales.get(usuario, {}).get('misiones_completadas', 0),
+        }
+        for usuario, nombre in Mision.MIEMBROS_CHOICES
+        if usuario in AVENTUREROS
+    ]
+    ranking.sort(key=lambda miembro: (-miembro['puntos'], miembro['nombre'].casefold()))
+
+    # Los empates por puntos comparten posición. No adjudicamos el premio automáticamente.
+    posicion = 0
+    anterior = None
+    for indice, miembro in enumerate(ranking, start=1):
+        if miembro['puntos'] != anterior:
+            posicion = indice
+            anterior = miembro['puntos']
+        miembro['posicion'] = posicion
+
+    cierre = (fin.date() - timedelta(days=1)).isoformat()
+    premio = None
+    if (ahora.year, ahora.month) == (2026, 12):
+        premio = {
+            'fecha': cierre,
+            'descripcion': '$25.000 CLP o una caja misteriosa',
+        }
+
+    return Response({
+        'anio': ahora.year,
+        'mes': ahora.month,
+        'inicio': inicio.date().isoformat(),
+        'cierre': cierre,
+        'zona_horaria': 'America/Santiago',
+        'premio': premio,
+        'ranking': ranking,
     })
 
 

@@ -9,7 +9,7 @@ const IMAGENES = {
     vicho: "/recursos/imagenes/podio/vicho.png",
     vichosky: "/recursos/imagenes/podio/vicho.png",
     walalan: "/recursos/imagenes/podio/walalan.png",
-    skere: "/recursos/imagenes/podio/skere.png",
+    lea: "/recursos/imagenes/podio/lea.png",
     firitoz: "/recursos/imagenes/podio/firitoz.png",
     yurishin: "/recursos/imagenes/podio/yurishin.png",
     bentron: "/recursos/imagenes/podio/bentron.png"
@@ -22,7 +22,7 @@ const NOMBRES = {
     vicho: "Vichosky",
     vichosky: "Vichosky",
     walalan: "Walalan",
-    skere: "Skere",
+    lea: "Lea",
     firitoz: "Firitoz",
     yurishin: "Yurishin",
     bentron: "Bentron"
@@ -34,7 +34,7 @@ const ORDEN_FALLBACK = [
     "kano",
     "walalan",
     "vicho",
-    "skere",
+    "lea",
     "firitoz",
     "yurishin",
     "bentron"

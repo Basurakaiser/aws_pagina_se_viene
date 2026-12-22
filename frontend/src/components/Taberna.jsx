@@ -111,7 +111,7 @@ function Taberna({
 
             "/recursos/imagenes/taberna3.png",
             "/recursos/imagenes/taberna4.png",
-            "/recursos/imagenes/personajes/skere1.webp",
+            "/recursos/imagenes/personajes/lea1.webp",
             "/recursos/imagenes/personajes/firitoz1.webp",
             "/recursos/imagenes/personajes/yurishin.webp",
             "/recursos/imagenes/personajes/bentron.webp",
@@ -126,10 +126,10 @@ function Taberna({
 
             "/recursos/imagenes/podio/ruoye.png",
 
-            "/recursos/imagenes/podio/vichosky.png",
+            "/recursos/imagenes/podio/vicho.png",
 
             "/recursos/imagenes/podio/walalan.png",
-                "/recursos/imagenes/podio/skere.png",
+                "/recursos/imagenes/podio/lea.png",
                 "/recursos/imagenes/podio/firitoz.png"
 
         ];
@@ -344,7 +344,7 @@ function Taberna({
 
             "/recursos/imagenes/runa2.png",
 
-            `/recursos/imagenes/invocador/${({ kaiser: "programador", ruoye: "dibujante", walalan: "escritor", vicho: "hibrido", kano: "musico", skere: "programador", firitoz: "programador", yurishin: "dibujante", bentron: "escritor" })[usuarioActual] || "programador"}.png`
+            `/recursos/imagenes/invocador/${({ kaiser: "programador", ruoye: "dibujante", walalan: "escritor", vicho: "hibrido", kano: "musico", lea: "programador", firitoz: "programador", yurishin: "dibujante", bentron: "escritor" })[usuarioActual] || "programador"}.png`
 
         ];
 
@@ -838,11 +838,7 @@ function Taberna({
 
 
 
-        console.log(
-
-            "Abrir estado del gremio"
-
-        );
+        cambiarPantalla("gremioMensual");
 
     };
 
@@ -1355,7 +1351,7 @@ function Taberna({
 
                 {salaActual === 4 && (
                     <div className="taberna-sala4-contenido">
-                        <NPCInterno id="skere" nombre="Martín Skerr" />
+                        <NPCInterno id="lea" nombre="Lea" />
                         <NPCInterno id="firitoz" nombre="Firitoz" />
                     </div>
                 )}

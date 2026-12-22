@@ -17,7 +17,7 @@ const INVOCADORES = {
     walalan: "escritor",
     vicho: "hibrido",
     kano: "musico",
-    skere: "programador",
+    lea: "programador",
     firitoz: "programador",
     yurishin: "dibujante",
     bentron: "escritor",

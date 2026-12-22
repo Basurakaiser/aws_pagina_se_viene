@@ -123,7 +123,8 @@ async function request(url, options = {}) {
 
  export const proyectoApi = {
      dashboard: () => request("/dashboard/"),
-     ranking: () => request("/ranking/")
+     ranking: () => request("/ranking/"),
+     rankingMensual: () => request("/ranking/mensual/")
  };
 
  export const dashboardApi = {

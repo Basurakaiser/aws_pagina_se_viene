@@ -73,6 +73,12 @@ urlpatterns = [
         name='ranking_miembros'
     ),
 
+    path(
+        'api/ranking/mensual/',
+        views.ranking_mensual,
+        name='ranking_mensual'
+    ),
+
     # ==================================================
     # MISIONES
     # ==================================================
