@@ -424,3 +424,44 @@
     .tablon-cadena-b { bottom:30px; transform:rotate(6deg); }
     .tablon-sello-bloqueo { bottom:9px; }
 }
+
+/* Estados del mismo pergamino: reserva, invocación, revisión y corrección. */
+.tablon-filtro-alcance { position:absolute; top:78px; left:50%; transform:translateX(-50%); display:flex; gap:3px; padding:3px; border:1px solid #a37a43; border-radius:6px; background:#26190eeb; z-index:1000; }
+.tablon-filtro-alcance button { font:700 14px Georgia,serif; color:#ecd4a5; border:0; border-radius:4px; background:transparent; padding:8px 14px; cursor:pointer; white-space:nowrap; }
+.tablon-filtro-alcance button[aria-pressed="true"] { background:#dbb36a; color:#2e1a0d; }
+.tablon-contenido { padding-top:115px; }
+.tablon-sello-estado { position:absolute; z-index:12; top:16%; left:50%; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; gap:8px; max-width:78%; width:max-content; min-height:46px; padding:5px 13px 5px 6px; border:2px solid #c3a067; border-radius:7px; color:#fae7c5; background:linear-gradient(145deg,#482416,#27160e); box-shadow:0 4px 8px #120900a6; text-align:left; pointer-events:none; }
+.tablon-sello-estado strong,.tablon-sello-estado small { display:block; overflow-wrap:anywhere; line-height:1.2; }
+.tablon-sello-estado strong { font-size:15px; }
+.tablon-sello-estado small { font-size:13px; margin-top:3px; }
+.tablon-lacre { display:grid; place-items:center; flex:none; width:39px; height:39px; border-radius:43% 50% 46% 40%; font-size:24px; line-height:1; color:#f6cd9b; background:radial-gradient(circle at 32% 23%,#c8796a,#872c32 42%,#591622 78%); border:2px solid #ad5451; box-shadow:inset 0 0 0 4px #521b25,0 2px 5px #100a08aa; }
+.tablon-sello-reserva { background:linear-gradient(135deg,#681f28,#39141a); border-color:#b85d59; }
+.tablon-pergamino-reservado:hover .tablon-sello-reserva { box-shadow:0 0 14px #e17363ae,0 4px 8px #120900a6; }
+.tablon-sello-en_progreso { background:linear-gradient(145deg,#392b4a,#20202e); border-color:#bca5df; }
+.tablon-invocador { width:44px; height:44px; object-fit:contain; filter:drop-shadow(0 0 4px #e8c6ff); animation:tablon-invocacion 3s ease-in-out infinite; }
+@keyframes tablon-invocacion { 0%,100% {transform:scale(.94);filter:drop-shadow(0 0 3px #d9b0f9)} 50% {transform:scale(1.08);filter:drop-shadow(0 0 10px #edd7ff)} }
+.tablon-sello-entregada { background:linear-gradient(145deg,#6e4b13,#392404); border-color:#f2c56a; box-shadow:0 0 12px #ffc74b66; }
+.tablon-sello-entregada .tablon-lacre { color:#523109; background:radial-gradient(circle at 30% 30%,#ffec9a,#d8a23b 65%,#8c591a); border-color:#f1d47c; box-shadow:inset 0 0 0 4px #a77423,0 2px 5px #180e08aa; }
+.tablon-sello-rechazada { background:linear-gradient(145deg,#783e1c,#47210d); border-color:#d39359; }
+.tablon-sello-rechazada .tablon-lacre { background:radial-gradient(circle at 30% 30%,#dfaa69,#9d4c25 65%,#5d2815); border-color:#c68b55; }
+.tablon-cadenas-liberadas { animation:tablon-cadenas-ocultar 2.4s linear both; }
+.tablon-cadenas-liberadas .tablon-cadena-a { animation:tablon-cadena-caer-a .9s .15s ease-in both; }
+.tablon-cadenas-liberadas .tablon-cadena-b { animation:tablon-cadena-caer-b .95s .15s ease-in both; }
+.tablon-sello-liberado { background:#2f5329; border-color:#b9cd83; color:#fff6bc; font-weight:bold; }
+@keyframes tablon-cadena-caer-a { to { transform:translate(-80px,420px) rotate(-38deg); opacity:0; } }
+@keyframes tablon-cadena-caer-b { to { transform:translate(100px,200px) rotate(40deg); opacity:0; } }
+@keyframes tablon-cadenas-ocultar { 0%,75% {opacity:1} 100% {opacity:0;visibility:hidden} }
+@media(max-width:900px), (hover:none) and (max-width:1100px) {
+    .tablon-filtro-alcance { top:62px; left:12px; transform:none; }
+    .tablon-filtro-alcance button { padding:7px 8px; font-size:13px; }
+    .tablon-sello-estado { position:relative; top:auto; left:auto; transform:none; max-width:calc(100% - 24px); margin:12px auto 0; }
+    .tablon-cadenas-liberadas .tablon-sello-liberado { bottom:10px; }
+}
+@media(max-width:350px) {
+    .tablon-filtro-alcance { top:110px; }
+    .tablon-contenido { padding-top:154px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .tablon-invocador,.tablon-cadenas-liberadas .tablon-cadena-metal { animation:none; }
+    .tablon-cadenas-liberadas .tablon-cadena-metal { visibility:hidden; }
+}

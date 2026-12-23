@@ -3,12 +3,13 @@ from django.shortcuts import get_object_or_404
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Sum
 from .miembros import AVENTUREROS, ROLES_POR_USUARIO
 from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, NotAuthenticated, ValidationError
 from .auth_google import obtener_aventurero_autenticado
 from .dependencias import estado_dependencias, obtener_grafo
+from .notificaciones import nombre, notificar
 
 from rest_framework import viewsets
 from rest_framework.decorators import api_view
@@ -155,11 +156,10 @@ def obtener_mision_aleatoria(request):
     misiones = (
         Mision.objects
         .filter(
-            estado='disponible',
+            estado__in=('disponible', 'en_progreso', 'entregada', 'rechazada'),
             categoria__activa=True,
             categoria__etapa__estado='activa'
         )
-        .filter(Q(asignado_a='todos') | Q(asignado_a=usuario))
         .select_related(
             'categoria',
             'categoria__etapa'
@@ -169,9 +169,12 @@ def obtener_mision_aleatoria(request):
     lista_misiones = []
     grafo = obtener_grafo()
 
+    alcance = request.query_params.get('alcance', 'roles')
     for mision in misiones:
-        if rol_usuario not in roles_de_mision(mision):
+        rol_permitido = rol_usuario in roles_de_mision(mision)
+        if not rol_permitido and alcance != 'todas':
             continue
+        deps = estado_dependencias(mision, grafo)
 
         roles_lista = [
             dict(Mision.ROL_CHOICES).get(rol.strip().lower(), rol.strip().capitalize())
@@ -180,7 +183,14 @@ def obtener_mision_aleatoria(request):
         ]
 
         lista_misiones.append({
-            **estado_dependencias(mision, grafo),
+            **deps,
+            'estado': mision.estado,
+            'asignado_a': mision.asignado_a,
+            'aventurero': nombre(mision.asignado_a) if mision.asignado_a != 'todos' else '',
+            'reservada': mision.estado == 'disponible' and mision.asignado_a != 'todos',
+            'puede_tomar': (rol_permitido and mision.estado == 'disponible'
+                            and mision.asignado_a in ('todos', usuario) and not deps['bloqueada']),
+            'es_propia': mision.asignado_a == usuario and mision.estado != 'disponible',
             'id': mision.id,
             'categoria_id': mision.categoria_id,
             'categoria': mision.categoria.nombre,
@@ -266,6 +276,7 @@ def abandonar_mision(request, mision_id):
              fecha_entregada=None, fecha_completada=None, motivo_rechazo='', fecha_revision=None)
     if not actualizadas:
         return Response({'error': 'La Quest cambió de estado. Actualiza la pantalla.'}, status=409)
+    notificar('abandonada', mision, usuario, f'{nombre(usuario)} devolvió la Quest al tablón.', [usuario])
     return Response({'mensaje': 'Quest devuelta al tablón.'})
 
 
@@ -392,6 +403,7 @@ def tomar_mision(
     mision.full_clean()
     mision.save()
 
+    notificar('tomada', mision, usuario, f'{nombre(usuario)} comenzó la Quest.', [usuario])
     return Response({
         'mensaje': 'Quest tomada correctamente.',
         'mision_id': mision.id
@@ -458,6 +470,7 @@ def entregar_mision(
     mision.full_clean()
     mision.save()
 
+    notificar('entregada', mision, usuario, f'{nombre(usuario)} entregó la Quest. Pendiente de revisión.', [usuario])
     return Response({
         'mensaje': (
             'Quest entregada. '

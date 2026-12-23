@@ -8,6 +8,7 @@ import {
 
 import Entrada from "./components/Entrada";
 import AvisoQuests from "./components/AvisoQuests";
+import NotificacionesGremio from "./components/NotificacionesGremio";
 import "./components/GremioUI.css";
 
 const TabernaMovil = lazy(() => import("./components/TabernaMovil"));
@@ -140,6 +141,7 @@ function App() {
     return (
         <div>
 
+            {pantalla === "taberna" && !movil && <NotificacionesGremio key={usuarioActivo} usuarioActivo={usuarioActivo} className="notificaciones-flotante" />}
             {pantalla === "taberna" && !movil && <AvisoQuests usuarioActivo={usuarioActivo} abrir={() => setPantalla("questActiva")} />}
             {pantalla === "taberna" && !movil && (
                 <button
@@ -203,6 +205,7 @@ function App() {
 
                 {pantalla === "tablon" && (
                     <TablonQuests
+                        key={usuarioActivo}
                         cambiarPantalla={setPantalla}
                         usuarioActivo={usuarioActivo}
                     />

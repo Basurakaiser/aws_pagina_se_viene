@@ -1,3 +1,4 @@
+import NotificacionesGremio from "./NotificacionesGremio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { kaiserApi } from "../api/client";
 import "./CentroMando.css";
@@ -310,6 +311,7 @@ export default function CentroMando({ volver }) {
         <header className="kaiser-header">
             <div><p className="kaiser-subtitulo">Maestro del gremio · Kaiser</p><h1>Centro de mando</h1></div>
             <div className="kaiser-header-acciones">
+                <NotificacionesGremio usuarioActivo="kaiser" />
                 <button className="gremio-boton" onClick={volver} disabled={ocupado}>← Taberna</button>
                 <button className="gremio-boton gremio-boton-principal" disabled={!datos || cargando || ocupado} onClick={() => abrirEditor("nueva")}>＋ Nueva quest</button>
             </div>

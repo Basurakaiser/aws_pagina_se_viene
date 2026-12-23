@@ -146,8 +146,8 @@ export const misionesApi = {
 
     abandonar: (id) => request(`/misiones/${id}/abandonar/`, { method: "POST", body: "{}" }),
 
-    disponibles: () =>
-        request("/mision-aleatoria/"),
+    disponibles: (alcance = "roles") =>
+        request(`/mision-aleatoria/?alcance=${encodeURIComponent(alcance)}`),
 
     activa: (usuario) =>
         request(
@@ -308,6 +308,14 @@ export const kaiserApi = {
         method: "PUT", body: JSON.stringify({ prerrequisitos_ids })
     }),
     revisar: (id, datos) => request(`/kaiser/quests/${id}/revision/`, {
+        method: "POST", body: JSON.stringify(datos)
+    }),
+};
+
+
+export const notificacionesApi = {
+    listar: () => request("/notificaciones/"),
+    leer: (datos) => request("/notificaciones/leer/", {
         method: "POST", body: JSON.stringify(datos)
     }),
 };

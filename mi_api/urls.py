@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from nucleo import views, centro_mando
+from nucleo import views, centro_mando, notificaciones
 from nucleo.auth_google import login_google, perfil_google
 
 
@@ -21,6 +21,8 @@ router.register(
 
 
 urlpatterns = [
+    path('api/notificaciones/', notificaciones.listar, name='notificaciones'),
+    path('api/notificaciones/leer/', notificaciones.leer, name='notificaciones_leer'),
     path('api/kaiser/centro/', centro_mando.centro_mando, name='kaiser_centro'),
     path('api/kaiser/quests/', centro_mando.crear_quests, name='kaiser_crear_quests'),
     path('api/kaiser/quests/<int:mision_id>/', centro_mando.editar_quest, name='kaiser_editar_quest'),

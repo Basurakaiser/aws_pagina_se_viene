@@ -9,8 +9,9 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .miembros import AVENTUREROS, ROLES_POR_USUARIO
-from .dependencias import bloquear_grafo, desbloqueadas_por, estado_dependencias, obtener_grafo, reemplazar_dependencias
+from .dependencias import bloquear_grafo, estado_dependencias, obtener_grafo, reemplazar_dependencias
 from .models import CategoriaMision, Etapa, Mision
+from .notificaciones import notificar_reserva, notificar_cambio_bloqueo, notificar_revision
 from .views import aventurero_actual, datos_quest_personal, roles_de_mision
 
 
@@ -28,7 +29,7 @@ def datos_quest(mision, grafo=None):
         'cuenta_para_progreso': mision.cuenta_para_progreso,
         'fecha_completada': mision.fecha_completada,
         'visible_tablon': bool(
-            mision.estado == 'disponible' and mision.categoria
+            mision.estado in ('disponible', 'en_progreso', 'entregada', 'rechazada') and mision.categoria
             and mision.categoria.activa and mision.categoria.etapa.estado == 'activa'
         ),
     }
@@ -128,6 +129,9 @@ def crear_quests(request):
     serializer = QuestGestionSerializer(data=datos, many=multiple)
     serializer.is_valid(raise_exception=True)
     guardadas = serializer.save()
+    for q in (guardadas if multiple else [guardadas]):
+        notificar_reserva(q)
+        notificar_cambio_bloqueo(q, False)
     return Response({'misiones': [datos_quest(q) for q in guardadas] if multiple else [datos_quest(guardadas)]}, status=201)
 
 
@@ -139,9 +143,13 @@ def editar_quest(request, mision_id):
     mision = get_object_or_404(Mision.objects.select_for_update(), id=mision_id)
     if mision.estado != 'disponible' or hasattr(mision, 'entrega'):
         return Response({'error': 'Solo se pueden editar quests disponibles que no tengan entregas.'}, status=409)
+    anterior = mision.asignado_a
+    bloqueada = estado_dependencias(mision)['bloqueada']
     serializer = QuestGestionSerializer(mision, data=request.data)
     serializer.is_valid(raise_exception=True)
     mision = serializer.save()
+    notificar_reserva(mision, anterior)
+    notificar_cambio_bloqueo(mision, bloqueada)
     return Response({'mision': datos_quest(mision)})
 
 
@@ -161,7 +169,9 @@ def editar_dependencias(request, mision_id):
         return Response({'error': 'Solo se pueden editar dependencias antes de que se acepte la Quest.'}, status=409)
     serializer = DependenciasSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
+    bloqueada = estado_dependencias(mision)['bloqueada']
     reemplazar_dependencias(mision, serializer.validated_data['prerrequisitos_ids'])
+    notificar_cambio_bloqueo(mision, bloqueada)
     return Response({'mision': datos_quest(mision)})
 
 
@@ -183,6 +193,7 @@ def revisar_quest(request, mision_id):
     serializer = RevisionSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     datos = serializer.validated_data
+    bloquear_grafo()
     mision = get_object_or_404(Mision.objects.select_for_update(), id=mision_id)
     if (mision.estado != 'entregada' or not hasattr(mision, 'entrega')
             or mision.fecha_entregada != datos['fecha_entregada']):
@@ -201,7 +212,8 @@ def revisar_quest(request, mision_id):
     if not actualizadas:
         return Response({'error': 'La entrega cambió. Actualiza el centro de mando.'}, status=409)
     mision.refresh_from_db()
+    liberadas = notificar_revision(mision)
     return Response({
         'mision': datos_quest(mision),
-        'desbloqueadas': desbloqueadas_por(mision.id) if aprobar else [],
+        'desbloqueadas': liberadas,
     })

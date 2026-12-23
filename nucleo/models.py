@@ -733,3 +733,22 @@ class OpcionDialogo(models.Model):
 
         verbose_name = "Opción de diálogo"
         verbose_name_plural = "Opciones de diálogo"
+
+class NotificacionGremio(models.Model):
+    """Buzón persistente de cada integrante: no se comparte el estado de lectura."""
+    destinatario = models.CharField(max_length=30)
+    actor = models.CharField(max_length=30)
+    tipo = models.CharField(max_length=24)
+    mision = models.ForeignKey(Mision, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name='notificaciones')
+    titulo_quest = models.CharField(max_length=180)
+    mensaje = models.TextField()
+    fecha = models.DateTimeField(auto_now_add=True)
+    leida_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        indexes = [
+            models.Index(fields=['destinatario', '-fecha'], name='notif_dest_fecha_idx'),
+            models.Index(fields=['destinatario', 'leida_en'], name='notif_dest_leida_idx'),
+        ]
