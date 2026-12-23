@@ -319,3 +319,12 @@ export const notificacionesApi = {
         method: "POST", body: JSON.stringify(datos)
     }),
 };
+
+
+export const mascotasApi = {
+    obtener: () => request("/mascota/"),
+    adoptar: () => request("/mascota/adoptar/", { method: "POST", body: "{}" }),
+    cuidar: () => request("/mascota/cuidar/", { method: "POST", body: "{}" }),
+    nombrar: nombre => request("/mascota/nombre/", { method: "POST", body: JSON.stringify({ nombre }) }),
+    registro: () => request("/kaiser/mascotas/"),
+};

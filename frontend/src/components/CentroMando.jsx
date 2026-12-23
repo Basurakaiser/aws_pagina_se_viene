@@ -217,7 +217,7 @@ function QuestCard({ quest, datos, editar, revisar, duplicar, verCadena }) {
     </article>;
 }
 
-export default function CentroMando({ volver }) {
+export default function CentroMando({ volver, abrirRefugio }) {
     const [datos, setDatos] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
@@ -312,6 +312,7 @@ export default function CentroMando({ volver }) {
             <div><p className="kaiser-subtitulo">Maestro del gremio · Kaiser</p><h1>Centro de mando</h1></div>
             <div className="kaiser-header-acciones">
                 <NotificacionesGremio usuarioActivo="kaiser" />
+                <button className="gremio-boton" onClick={abrirRefugio} disabled={ocupado}>♧ Refugio</button>
                 <button className="gremio-boton" onClick={volver} disabled={ocupado}>← Taberna</button>
                 <button className="gremio-boton gremio-boton-principal" disabled={!datos || cargando || ocupado} onClick={() => abrirEditor("nueva")}>＋ Nueva quest</button>
             </div>

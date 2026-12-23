@@ -113,6 +113,7 @@ function Podio() {
                     datos?.total_puntos ??
                     0
                 ),
+                puntosMascota: Number(datos?.puntos_mascotas || 0),
                 imagen: IMAGENES[id]
             };
         });
@@ -157,6 +158,7 @@ function Podio() {
                     persona.total_puntos ??
                     0
                 ),
+                puntosMascota: Number(persona.puntos_mascotas || 0),
                 imagen: IMAGENES[id]
             });
         });
@@ -243,7 +245,7 @@ function Podio() {
                                     )}
                                 </div>
 
-                                <div className="podio-puntos">
+                                <div className="podio-puntos" title={`${persona.puntos - persona.puntosMascota} pts de Quests · ${persona.puntosMascota} pts de mascota`}>
                                     {persona.puntos}
                                     <span> pts</span>
                                 </div>

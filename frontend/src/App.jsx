@@ -19,6 +19,7 @@ const NPC = lazy(() => import("./components/NPC/NPC"));
 const MiPersonaje = lazy(() => import("./components/MiPersonaje"));
 const GremioMensual = lazy(() => import("./components/GremioMensual"));
 const CentroMando = lazy(() => import("./components/CentroMando"));
+const RefugioMascotas = lazy(() => import("./components/RefugioMascotas"));
 
 const USUARIOS_TABERNA = [
     "kaiser",
@@ -142,6 +143,7 @@ function App() {
         <div>
 
             {pantalla === "taberna" && !movil && <NotificacionesGremio key={usuarioActivo} usuarioActivo={usuarioActivo} className="notificaciones-flotante" />}
+            {pantalla === "taberna" && !movil && <button type="button" className="gremio-boton" style={{position:"fixed",top:196,left:20,zIndex:99999}} onClick={() => setPantalla("refugioMascotas")}>♧ Refugio de criaturas</button>}
             {pantalla === "taberna" && !movil && <AvisoQuests usuarioActivo={usuarioActivo} abrir={() => setPantalla("questActiva")} />}
             {pantalla === "taberna" && !movil && (
                 <button
@@ -196,7 +198,12 @@ function App() {
                 )}
 
                 {pantalla === "centroMando" && usuarioActivo === "kaiser" && (
-                    <CentroMando volver={() => setPantalla("taberna")} />
+                    <CentroMando volver={() => setPantalla("taberna")} abrirRefugio={() => setPantalla("registroMascotas")} />
+                )}
+
+                {(pantalla === "refugioMascotas" || (pantalla === "registroMascotas" && usuarioActivo === "kaiser")) && (
+                    <RefugioMascotas key={pantalla + usuarioActivo} usuarioActivo={usuarioActivo} inicioRegistro={pantalla === "registroMascotas"}
+                        volver={() => setPantalla(pantalla === "registroMascotas" ? "centroMando" : "taberna")} />
                 )}
 
                 {pantalla === "gremioMensual" && (

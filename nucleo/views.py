@@ -10,6 +10,7 @@ from rest_framework.exceptions import PermissionDenied, NotAuthenticated, Valida
 from .auth_google import obtener_aventurero_autenticado
 from .dependencias import estado_dependencias, obtener_grafo
 from .notificaciones import nombre, notificar
+from .mascotas import puntos_mascotas
 
 from rest_framework import viewsets
 from rest_framework.decorators import api_view
@@ -562,6 +563,8 @@ def estadisticas_miembro(
         or 0
     )
 
+    puntos_de_mascotas = puntos_mascotas().get(nombre_usuario, 0)
+
     cantidad_misiones = (
         misiones_completadas.count()
     )
@@ -600,7 +603,9 @@ def estadisticas_miembro(
 
     return Response({
         'usuario': nombre_usuario,
-        'puntos_totales': puntos_totales,
+        'puntos_totales': puntos_totales + puntos_de_mascotas,
+        'puntos_quests': puntos_totales,
+        'puntos_mascotas': puntos_de_mascotas,
         'misiones_completadas': cantidad_misiones,
         'categorias': list(
             categorias.values()
@@ -616,6 +621,7 @@ def estadisticas_miembro(
 def ranking_miembros(request):
     aventurero_actual(request)
     ranking = []
+    mascotas = puntos_mascotas()
 
     for valor, nombre in Mision.MIEMBROS_CHOICES:
         if valor not in AVENTUREROS:
@@ -643,7 +649,9 @@ def ranking_miembros(request):
         ranking.append({
             'usuario': valor,
             'nombre': nombre,
-            'puntos': puntos,
+            'puntos': puntos + mascotas.get(valor, 0),
+            'puntos_quests': puntos,
+            'puntos_mascotas': mascotas.get(valor, 0),
             'misiones_completadas':
                 misiones.count(),
         })
@@ -698,11 +706,13 @@ def ranking_mensual(request):
         )
     }
 
+    mascotas_mes = puntos_mascotas(inicio.date(), fin.date())
     ranking = [
         {
             'usuario': usuario,
             'nombre': nombre,
             'puntos': totales.get(usuario, {}).get('puntos', 0),
+            'puntos_mascotas': mascotas_mes.get(usuario, 0),
             'misiones_completadas': totales.get(usuario, {}).get('misiones_completadas', 0),
         }
         for usuario, nombre in Mision.MIEMBROS_CHOICES

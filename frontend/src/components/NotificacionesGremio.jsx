@@ -3,6 +3,9 @@ import { notificacionesApi } from "../api/client";
 import "./NotificacionesGremio.css";
 
 const TIPOS = {
+    mascota_adopcion: ["🥚", "Nuevo compañero"],
+    mascota_evolucion: ["✦", "Mascota creció"],
+    mascota_premio: ["♥", "Punto de mascota"],
     tomada: ["⚔", "Quest tomada"],
     entregada: ["✉", "Entrega recibida"],
     aprobada: ["✓", "Quest aprobada"],

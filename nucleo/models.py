@@ -752,3 +752,35 @@ class NotificacionGremio(models.Model):
             models.Index(fields=['destinatario', '-fecha'], name='notif_dest_fecha_idx'),
             models.Index(fields=['destinatario', 'leida_en'], name='notif_dest_leida_idx'),
         ]
+
+
+class MascotaGremio(models.Model):
+    """Una adopción permanente por integrante y una por especie en el gremio."""
+    propietario = models.CharField(max_length=30, unique=True)
+    especie = models.CharField(max_length=32, unique=True)
+    nombre = models.CharField(max_length=32, blank=True, default='')
+    fecha_adopcion = models.DateTimeField(auto_now_add=True)
+
+
+class ControlMascotas(models.Model):
+    revision = models.PositiveBigIntegerField(default=0)
+
+
+class CuidadoMascota(models.Model):
+    mascota = models.ForeignKey(MascotaGremio, on_delete=models.PROTECT, related_name='cuidados')
+    fecha = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['mascota', 'fecha'], name='cuidado_mascota_unico_dia'),
+        ]
+
+
+class PremioMascota(models.Model):
+    mascota = models.ForeignKey(MascotaGremio, on_delete=models.PROTECT, related_name='premios')
+    fecha = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['mascota', 'fecha'], name='premio_mascota_unico_dia'),
+        ]
