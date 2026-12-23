@@ -6,6 +6,8 @@ from django import forms
 from django.utils import timezone
 from django.utils.html import format_html
 from .miembros import AVENTUREROS
+from .dependencias import bloquear_grafo
+from .notificaciones import notificar_revision, notificar_reserva
 
 from .models import (
     Etapa,
@@ -214,6 +216,13 @@ class MisionAdmin(admin.ModelAdmin):
         'categoria',
         'categoria__etapa',
     )
+
+    @transaction.atomic
+    def save_model(self, request, obj, form, change):
+        anterior = Mision.objects.select_for_update().filter(pk=obj.pk).first() if change else None
+        super().save_model(request, obj, form, change)
+        if obj.estado == 'disponible' and (anterior is None or anterior.estado == 'disponible'):
+            notificar_reserva(obj, anterior.asignado_a if anterior else 'todos')
 
     def get_queryset(self, request):
         queryset = super().get_queryset(
@@ -459,10 +468,17 @@ class EntregaPendienteAdmin(admin.ModelAdmin):
         queryset
     ):
         ahora = timezone.now()
-        cantidad = queryset.filter(estado='entregada').update(
-            estado='completada', fecha_completada=ahora, fecha_revision=ahora,
-            motivo_rechazo='',
-        )
+        cantidad = 0
+        with transaction.atomic():
+            bloquear_grafo()
+            for q in Mision.objects.filter(pk__in=queryset.values('pk'), estado='entregada').select_for_update().order_by('pk'):
+                if Mision.objects.filter(pk=q.pk, estado='entregada').update(
+                    estado='completada', fecha_completada=ahora, fecha_revision=ahora,
+                    motivo_rechazo='',
+                ):
+                    q.refresh_from_db()
+                    notificar_revision(q)
+                    cantidad += 1
         self.message_user(request, f'{cantidad} Quest(s) aprobada(s).')
 
     @admin.action(description="Rechazar misiones seleccionadas (con motivo)", permissions=['change'])
@@ -478,12 +494,16 @@ class EntregaPendienteAdmin(admin.ModelAdmin):
         form = RechazoForm(request.POST if 'confirmar_rechazo' in request.POST else None)
         if form.is_bound and form.is_valid():
             with transaction.atomic():
-                cantidad = seleccion.update(
-                    estado='rechazada',
-                    motivo_rechazo=form.cleaned_data['motivo'],
-                    fecha_revision=timezone.now(),
-                    fecha_completada=None,
-                )
+                bloquear_grafo()
+                cantidad = 0
+                for q in Mision.objects.filter(pk__in=seleccion.values('pk'), estado='entregada').select_for_update().order_by('pk'):
+                    if Mision.objects.filter(pk=q.pk, estado='entregada').update(
+                        estado='rechazada', motivo_rechazo=form.cleaned_data['motivo'],
+                        fecha_revision=timezone.now(), fecha_completada=None,
+                    ):
+                        q.refresh_from_db()
+                        notificar_revision(q)
+                        cantidad += 1
             self.message_user(request, f'{cantidad} Quest(s) devuelta(s) para correcciones.', messages.SUCCESS)
             return None
 

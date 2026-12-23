@@ -1,0 +1,53 @@
+.cadena-layout { display:grid; grid-template-columns:minmax(210px,280px) minmax(0,1fr); gap:16px; align-items:start; }
+.cadena-listado { display:grid; gap:10px; }
+.cadena-listado label,.cadena-selector label { display:grid; gap:6px; font-size:14px; font-weight:650; min-width:0; }
+.cadena-listado .kaiser-check { display:flex; gap:8px; align-items:center; }
+.cadena-lista { display:grid; gap:6px; max-height:62vh; overflow:auto; padding:3px; }
+.cadena-lista button,.cadena-opcion { color:#f3dfba; text-align:left; background:#211911; border:1px solid #594330; border-radius:6px; padding:10px; font:14px/1.4 system-ui,sans-serif; min-width:0; overflow-wrap:anywhere; }
+.cadena-lista button { display:grid; gap:4px; }
+.cadena-lista button.cadena-elegida { border-color:#d3aa6e; background:#45301e; box-shadow:inset 3px 0 #d3aa6e; }
+.cadena-lista small,.cadena-opcion small,.cadena-seleccionadas small { display:block; color:#cdb79b; font-size:12px; margin-top:4px; }
+.cadena-grafo { min-width:0; }
+.cadena-impacto { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+.cadena-impacto>div { display:grid; gap:6px; border-bottom:1px solid #80613e; padding:10px 0; }
+.cadena-impacto span { font-size:12px; color:#d4c1a5; }
+.cadena-impacto strong { font:700 29px/1 Georgia,serif; color:#f4d5a2; }
+.cadena-diagrama { display:grid; grid-template-columns:minmax(0,1fr) 26px minmax(0,1.1fr) 26px minmax(0,1fr); gap:8px; align-items:start; padding:12px 0 18px; }
+.cadena-columna { display:grid; gap:10px; min-width:0; }
+.cadena-columna h3 { font-size:16px; color:#d8b68c; min-height:40px; }
+.cadena-flecha { align-self:center; color:#cfac72; font-size:25px; text-align:center; }
+.cadena-nodo { display:grid; width:100%; min-width:0; text-align:left; gap:6px; padding:12px; background:#211911; border:1px solid #705438; border-left:4px solid #b29059; border-radius:7px; color:#f5e7d0; font:14px/1.35 system-ui,sans-serif; overflow-wrap:anywhere; }
+.cadena-nodo strong { font-weight:650; }
+.cadena-nodo.cadena-nodo-central { border-color:#e1ba78; background:#453220; }
+.cadena-nodo.cadena-bloqueada { border-left-color:#bc7863; }
+.cadena-nodo.cadena-completada { border-left-color:#89ad79; }
+.cadena-nodo.cadena-en_progreso { border-left-color:#7fa9c7; }
+.cadena-nodo-categoria,.cadena-nodo-meta,.cadena-nodo small { font-size:12px; color:#d3bfa3; }
+.cadena-aviso { color:#f7c7ac; font-size:13px; }
+.cadena-selector { display:grid; gap:8px; min-width:0; }
+.cadena-opciones { max-height:240px; overflow:auto; display:grid; gap:6px; padding:2px; }
+.cadena-opcion { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; }
+.cadena-opcion>span:first-child { min-width:0; }
+.cadena-seleccionadas { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
+.cadena-seleccionadas li { display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid #80613e; background:#3a291c; border-radius:6px; padding:7px 10px; font-size:14px; overflow-wrap:anywhere; }
+.cadena-seleccionadas li>span { min-width:0; }
+.cadena-quitar { min-width:36px; min-height:36px; flex:none; }
+.kaiser-dep-detalle { border:1px solid #80613e; padding:12px; border-radius:6px; }
+.kaiser-dep-detalle summary { cursor:pointer; font-weight:650; color:#eac893; }
+.kaiser-estado.estado-bloqueada { border-color:#a06b50; color:#f5d6b2; background:#4e3226; }
+.kaiser-quest-bloqueo { border-left:3px solid #a87959; background:#37261c; padding:8px 10px; margin:10px 0; font-size:13px; color:#f1d7b3; overflow-wrap:anywhere; }
+.kaiser-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); }
+@media(max-width:1100px) { .kaiser-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:760px) {
+    .cadena-layout { grid-template-columns:1fr; }
+    .cadena-lista { max-height:245px; }
+    .cadena-diagrama { grid-template-columns:1fr; }
+    .cadena-flecha { transform:rotate(90deg); }
+    .cadena-columna h3 { min-height:auto; }
+}
+@media(max-width:540px) {
+    .kaiser-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .kaiser-nav { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .cadena-impacto { gap:8px; }
+    .cadena-impacto strong { font-size:23px; }
+}

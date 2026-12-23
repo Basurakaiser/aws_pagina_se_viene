@@ -394,6 +394,11 @@ class Mision(models.Model):
         if self.estado == 'rechazada' and not self.motivo_rechazo.strip():
             raise ValidationError({'motivo_rechazo': 'Indica qué correcciones necesita la Quest.'})
 
+        if self.pk and self.estado == 'en_progreso' and self.dependencias.exclude(
+            prerrequisito__estado='completada'
+        ).exists():
+            raise ValidationError({'estado': 'Esta Quest todavía tiene prerrequisitos sin aprobar.'})
+
         if (
             self.estado == 'en_progreso'
             and self.asignado_a != 'todos'
@@ -429,6 +434,31 @@ class Mision(models.Model):
             f"[{categoria}] "
             f"→ {self.get_asignado_a_display()}"
         )
+
+
+# ==================================================
+# DEPENDENCIAS ENTRE QUESTS
+# ==================================================
+
+class DependenciaMision(models.Model):
+    """La misión necesita la aprobación de su prerrequisito."""
+    mision = models.ForeignKey(Mision, on_delete=models.CASCADE, related_name='dependencias')
+    prerrequisito = models.ForeignKey(Mision, on_delete=models.PROTECT, related_name='desbloquea')
+
+    class Meta:
+        ordering = ['prerrequisito_id']
+        constraints = [
+            models.UniqueConstraint(fields=['mision', 'prerrequisito'], name='quest_dependencia_unica'),
+            models.CheckConstraint(check=~models.Q(mision=models.F('prerrequisito')), name='quest_sin_autodependencia'),
+        ]
+
+    def __str__(self):
+        return f'Quest #{self.mision_id} requiere #{self.prerrequisito_id}'
+
+
+class ControlDependencias(models.Model):
+    """Fila única para serializar modificaciones del grafo de dependencias."""
+    revision = models.PositiveBigIntegerField(default=0)
 
 
 # ==================================================
@@ -703,3 +733,54 @@ class OpcionDialogo(models.Model):
 
         verbose_name = "Opción de diálogo"
         verbose_name_plural = "Opciones de diálogo"
+
+class NotificacionGremio(models.Model):
+    """Buzón persistente de cada integrante: no se comparte el estado de lectura."""
+    destinatario = models.CharField(max_length=30)
+    actor = models.CharField(max_length=30)
+    tipo = models.CharField(max_length=24)
+    mision = models.ForeignKey(Mision, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name='notificaciones')
+    titulo_quest = models.CharField(max_length=180)
+    mensaje = models.TextField()
+    fecha = models.DateTimeField(auto_now_add=True)
+    leida_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        indexes = [
+            models.Index(fields=['destinatario', '-fecha'], name='notif_dest_fecha_idx'),
+            models.Index(fields=['destinatario', 'leida_en'], name='notif_dest_leida_idx'),
+        ]
+
+
+class MascotaGremio(models.Model):
+    """Una adopción permanente por integrante y una por especie en el gremio."""
+    propietario = models.CharField(max_length=30, unique=True)
+    especie = models.CharField(max_length=32, unique=True)
+    nombre = models.CharField(max_length=32, blank=True, default='')
+    fecha_adopcion = models.DateTimeField(auto_now_add=True)
+
+
+class ControlMascotas(models.Model):
+    revision = models.PositiveBigIntegerField(default=0)
+
+
+class CuidadoMascota(models.Model):
+    mascota = models.ForeignKey(MascotaGremio, on_delete=models.PROTECT, related_name='cuidados')
+    fecha = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['mascota', 'fecha'], name='cuidado_mascota_unico_dia'),
+        ]
+
+
+class PremioMascota(models.Model):
+    mascota = models.ForeignKey(MascotaGremio, on_delete=models.PROTECT, related_name='premios')
+    fecha = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['mascota', 'fecha'], name='premio_mascota_unico_dia'),
+        ]

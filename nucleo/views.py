@@ -3,11 +3,14 @@ from django.shortcuts import get_object_or_404
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Sum
 from .miembros import AVENTUREROS, ROLES_POR_USUARIO
 from django.db import transaction
 from rest_framework.exceptions import PermissionDenied, NotAuthenticated, ValidationError
 from .auth_google import obtener_aventurero_autenticado
+from .dependencias import estado_dependencias, obtener_grafo
+from .notificaciones import nombre, notificar
+from .mascotas import puntos_mascotas
 
 from rest_framework import viewsets
 from rest_framework.decorators import api_view
@@ -154,11 +157,10 @@ def obtener_mision_aleatoria(request):
     misiones = (
         Mision.objects
         .filter(
-            estado='disponible',
+            estado__in=('disponible', 'en_progreso', 'entregada', 'rechazada'),
             categoria__activa=True,
             categoria__etapa__estado='activa'
         )
-        .filter(Q(asignado_a='todos') | Q(asignado_a=usuario))
         .select_related(
             'categoria',
             'categoria__etapa'
@@ -166,10 +168,14 @@ def obtener_mision_aleatoria(request):
     )
 
     lista_misiones = []
+    grafo = obtener_grafo()
 
+    alcance = request.query_params.get('alcance', 'roles')
     for mision in misiones:
-        if rol_usuario not in roles_de_mision(mision):
+        rol_permitido = rol_usuario in roles_de_mision(mision)
+        if not rol_permitido and alcance != 'todas':
             continue
+        deps = estado_dependencias(mision, grafo)
 
         roles_lista = [
             dict(Mision.ROL_CHOICES).get(rol.strip().lower(), rol.strip().capitalize())
@@ -178,6 +184,14 @@ def obtener_mision_aleatoria(request):
         ]
 
         lista_misiones.append({
+            **deps,
+            'estado': mision.estado,
+            'asignado_a': mision.asignado_a,
+            'aventurero': nombre(mision.asignado_a) if mision.asignado_a != 'todos' else '',
+            'reservada': mision.estado == 'disponible' and mision.asignado_a != 'todos',
+            'puede_tomar': (rol_permitido and mision.estado == 'disponible'
+                            and mision.asignado_a in ('todos', usuario) and not deps['bloqueada']),
+            'es_propia': mision.asignado_a == usuario and mision.estado != 'disponible',
             'id': mision.id,
             'categoria_id': mision.categoria_id,
             'categoria': mision.categoria.nombre,
@@ -263,6 +277,7 @@ def abandonar_mision(request, mision_id):
              fecha_entregada=None, fecha_completada=None, motivo_rechazo='', fecha_revision=None)
     if not actualizadas:
         return Response({'error': 'La Quest cambió de estado. Actualiza la pantalla.'}, status=409)
+    notificar('abandonada', mision, usuario, f'{nombre(usuario)} devolvió la Quest al tablón.', [usuario])
     return Response({'mensaje': 'Quest devuelta al tablón.'})
 
 
@@ -357,6 +372,13 @@ def tomar_mision(
             status=status.HTTP_400_BAD_REQUEST
         )
 
+    dependencias = estado_dependencias(mision)
+    if dependencias['bloqueada']:
+        return Response({
+            'error': 'Esta Quest está bloqueada hasta aprobar todos sus prerrequisitos.',
+            'bloqueantes': dependencias['bloqueantes'],
+        }, status=status.HTTP_409_CONFLICT)
+
     ya_tiene_mision = (
         Mision.objects
         .filter(
@@ -382,6 +404,7 @@ def tomar_mision(
     mision.full_clean()
     mision.save()
 
+    notificar('tomada', mision, usuario, f'{nombre(usuario)} comenzó la Quest.', [usuario])
     return Response({
         'mensaje': 'Quest tomada correctamente.',
         'mision_id': mision.id
@@ -448,6 +471,7 @@ def entregar_mision(
     mision.full_clean()
     mision.save()
 
+    notificar('entregada', mision, usuario, f'{nombre(usuario)} entregó la Quest. Pendiente de revisión.', [usuario])
     return Response({
         'mensaje': (
             'Quest entregada. '
@@ -539,6 +563,8 @@ def estadisticas_miembro(
         or 0
     )
 
+    puntos_de_mascotas = puntos_mascotas().get(nombre_usuario, 0)
+
     cantidad_misiones = (
         misiones_completadas.count()
     )
@@ -577,7 +603,9 @@ def estadisticas_miembro(
 
     return Response({
         'usuario': nombre_usuario,
-        'puntos_totales': puntos_totales,
+        'puntos_totales': puntos_totales + puntos_de_mascotas,
+        'puntos_quests': puntos_totales,
+        'puntos_mascotas': puntos_de_mascotas,
         'misiones_completadas': cantidad_misiones,
         'categorias': list(
             categorias.values()
@@ -593,6 +621,7 @@ def estadisticas_miembro(
 def ranking_miembros(request):
     aventurero_actual(request)
     ranking = []
+    mascotas = puntos_mascotas()
 
     for valor, nombre in Mision.MIEMBROS_CHOICES:
         if valor not in AVENTUREROS:
@@ -620,7 +649,9 @@ def ranking_miembros(request):
         ranking.append({
             'usuario': valor,
             'nombre': nombre,
-            'puntos': puntos,
+            'puntos': puntos + mascotas.get(valor, 0),
+            'puntos_quests': puntos,
+            'puntos_mascotas': mascotas.get(valor, 0),
             'misiones_completadas':
                 misiones.count(),
         })
@@ -675,11 +706,13 @@ def ranking_mensual(request):
         )
     }
 
+    mascotas_mes = puntos_mascotas(inicio.date(), fin.date())
     ranking = [
         {
             'usuario': usuario,
             'nombre': nombre,
             'puntos': totales.get(usuario, {}).get('puntos', 0),
+            'puntos_mascotas': mascotas_mes.get(usuario, 0),
             'misiones_completadas': totales.get(usuario, {}).get('misiones_completadas', 0),
         }
         for usuario, nombre in Mision.MIEMBROS_CHOICES

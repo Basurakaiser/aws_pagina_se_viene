@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PERSONAJES } from "./NPC/personajes";
 import { proyectoApi } from "../api/client";
 import AvisoQuests from "./AvisoQuests";
+import NotificacionesGremio from "./NotificacionesGremio";
 import "./TabernaMovil.css";
 const SALAS = [
     {n:1, nombre:"Salón principal", fondo:"taberna1.webp", miembros:["kaiser","ruoye","yurishin"]},
@@ -21,7 +22,7 @@ function Registro() {
     if(error)return <div role="alert">{error}<button className="gremio-boton" onClick={()=>{setError("");setIntento(i=>i+1);}}>Reintentar</button></div>;
     if(!ranking)return <p role="status">Cargando registro…</p>;
     return <section className="taberna-movil-registro"><h2>Clasificación histórica</h2>
-        <ol>{ranking.map(p=><li key={p.usuario}><span>{p.nombre}</span><strong>{p.puntos} pts</strong></li>)}</ol>
+        <ol>{ranking.map(p=><li key={p.usuario}><span>{p.nombre}</span><strong title={`${p.puntos_quests ?? p.puntos} pts de Quests · ${p.puntos_mascotas || 0} pts de mascota`}>{p.puntos} pts{p.puntos_mascotas>0 ? ` (♥ ${p.puntos_mascotas})` : ""}</strong></li>)}</ol>
         <h2>Progreso del proyecto</h2>
         {etapa ? <><h3>{etapa.nombre || `Etapa ${etapa.numero}`}</h3><label>Progreso general: {etapa.progreso}%<progress value={Number(etapa.progreso)||0} max="100"/></label>
         {(etapa.categorias || []).map(c=><label key={c.id}>{c.nombre} · {c.progreso}%<progress value={Number(c.progreso)||0} max="100"/></label>)}</> : <p>No hay una etapa activa.</p>}
@@ -38,6 +39,9 @@ export default function TabernaMovil({ cambiarPantalla, abrirNPC, salaInicial, s
             <button className="gremio-boton" onClick={()=>cambiarPantalla("questActiva")}>📜 Mis Quests</button>
             <button className="gremio-boton" onClick={()=>cambiarPantalla("tablon")}>Tablón de Quests</button>
             <button className="gremio-boton" onClick={()=>cambiarPantalla("miPersonaje")}>Mi personaje</button>
+            <button className="gremio-boton" onClick={()=>cambiarPantalla("refugioMascotas")}>♧ Refugio de criaturas</button>
+            <NotificacionesGremio key={usuarioActivo} usuarioActivo={usuarioActivo} />
+            {usuarioActivo === "kaiser" && <button className="gremio-boton gremio-boton-principal" onClick={()=>cambiarPantalla("centroMando")}>Centro de mando</button>}
         </nav>
         <nav className="taberna-movil-salas" aria-label="Salas de la taberna">{SALAS.map(s=><button key={s.n} aria-current={s.n===sala.n?"page":undefined} className="gremio-boton" onClick={()=>setSalaGuardada(s.n)}>{s.n===1?"Salón":s.n===2?"Compañeros":s.n===3?"Registro":"Piso superior"}</button>)}</nav>
         <h2>{sala.nombre}</h2>

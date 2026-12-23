@@ -122,3 +122,30 @@ python manage.py runserver
 
 Antes de desplegar en AWS: respalda la base de datos, aplica las migraciones,
 reconstruye el frontend y verifica el comportamiento con un teléfono real.
+
+## Centro de mando de Kaiser
+
+Tras iniciar sesión con la cuenta de Google autorizada como `kaiser`, el botón **Centro de mando** aparece en la taberna de escritorio y en el menú móvil. Django vuelve a verificar el token y el rol en cada operación; ocultar el botón no es la medida de seguridad.
+
+- **Resumen:** estado general, etapa activa y actividad inferida de las fechas ya registradas.
+- **Quests:** busca y filtra por descripción, categoría, estado o aventurero. Crea una quest o hasta 30 en un lote con configuración común; duplica una como borrador; edita y reserva solo quests que no se han tomado ni tienen entregas. Las etapas futuras no se publican en el tablón activo.
+- **Entregas:** revisa el vínculo y comentario; aprueba o devuelve con un motivo obligatorio. Se comprueba que sea la entrega vigente.
+- **Equipo:** consulta las misiones actuales, reservadas y aprobadas de cada integrante.
+
+No requiere una migración nueva. Usa las tablas y reglas de aprobación existentes. Por seguridad no modifica recompensas ni descripción de misiones ya aceptadas. La actividad no es un historial de auditoría completo.
+
+API: `GET /api/kaiser/centro/`, `POST /api/kaiser/quests/`, `PUT /api/kaiser/quests/<id>/`, `POST /api/kaiser/quests/<id>/revision/`.
+
+Pruebas: `python manage.py test nucleo` y `cd frontend && npm run build`.
+
+## Cadenas de producción y dependencias
+
+En **Centro de mando → Cadenas**, selecciona una quest para consultar sus requisitos directos, sus dependientes y el impacto de una eventual aprobación. Usa **Editar dependencias** para añadir o quitar misiones previas. También puedes especificar requisitos al crear una quest o un lote.
+
+- El bloqueo se calcula a partir de las aprobaciones: no es un estado independiente que haya que mantener manualmente. Se requieren **todas** las aprobaciones y una entrega rechazada o sin revisar no libera otras misiones.
+- En el tablón, los requisitos y sus responsables se muestran al seleccionar un pergamino encadenado. La lista se actualiza cada 30 segundos mientras la pestaña está visible, y se puede actualizar manualmente.
+- Django comprueba el bloqueo al aceptar misiones, rechaza dependencias circulares, protege los prerrequisitos contra borrado y solo permite modificar relaciones de quests aún disponibles.
+- Las dependencias pueden cruzar etapas; una dependencia satisfecha no publica automáticamente una quest de una etapa futura o una categoría inactiva.
+- La ruta privada para la edición rápida es `PUT /api/kaiser/quests/<id>/dependencias/`, con `{"prerrequisitos_ids": [1, 2]}`.
+
+**Actualización de base de datos:** respaldar la base SQLite antes de desplegar en producción y ejecutar `python manage.py migrate` para aplicar la migración `0015_dependencias_quests`. Las quests existentes conservan su estado, puntos y asignaciones y no tienen dependencias hasta que Kaiser las configure.

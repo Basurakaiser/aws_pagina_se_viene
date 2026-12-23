@@ -8,6 +8,7 @@ import {
 
 import Entrada from "./components/Entrada";
 import AvisoQuests from "./components/AvisoQuests";
+import NotificacionesGremio from "./components/NotificacionesGremio";
 import "./components/GremioUI.css";
 
 const TabernaMovil = lazy(() => import("./components/TabernaMovil"));
@@ -17,6 +18,8 @@ const QuestActiva = lazy(() => import("./components/QuestActiva"));
 const NPC = lazy(() => import("./components/NPC/NPC"));
 const MiPersonaje = lazy(() => import("./components/MiPersonaje"));
 const GremioMensual = lazy(() => import("./components/GremioMensual"));
+const CentroMando = lazy(() => import("./components/CentroMando"));
+const RefugioMascotas = lazy(() => import("./components/RefugioMascotas"));
 
 const USUARIOS_TABERNA = [
     "kaiser",
@@ -139,6 +142,8 @@ function App() {
     return (
         <div>
 
+            {pantalla === "taberna" && !movil && <NotificacionesGremio key={usuarioActivo} usuarioActivo={usuarioActivo} className="notificaciones-flotante" />}
+            {pantalla === "taberna" && !movil && <button type="button" className="gremio-boton" style={{position:"fixed",top:196,left:20,zIndex:99999}} onClick={() => setPantalla("refugioMascotas")}>♧ Refugio de criaturas</button>}
             {pantalla === "taberna" && !movil && <AvisoQuests usuarioActivo={usuarioActivo} abrir={() => setPantalla("questActiva")} />}
             {pantalla === "taberna" && !movil && (
                 <button
@@ -166,6 +171,11 @@ function App() {
                 </button>
             )}
 
+            {pantalla === "taberna" && !movil && usuarioActivo === "kaiser" && (
+                <button className="gremio-boton" style={{ position: "fixed", top: 88, left: 20, zIndex: 99999 }}
+                    onClick={() => setPantalla("centroMando")}>Centro de mando</button>
+            )}
+
             <Suspense fallback={<div role="status" style={{padding:24,color:"#f8e1b6",background:"#321c10"}}>Abriendo la taberna…</div>}>
 
                 {pantalla === "entrada" && (
@@ -187,12 +197,22 @@ function App() {
                     />
                 )}
 
+                {pantalla === "centroMando" && usuarioActivo === "kaiser" && (
+                    <CentroMando volver={() => setPantalla("taberna")} abrirRefugio={() => setPantalla("registroMascotas")} />
+                )}
+
+                {(pantalla === "refugioMascotas" || (pantalla === "registroMascotas" && usuarioActivo === "kaiser")) && (
+                    <RefugioMascotas key={pantalla + usuarioActivo} usuarioActivo={usuarioActivo} inicioRegistro={pantalla === "registroMascotas"}
+                        volver={() => setPantalla(pantalla === "registroMascotas" ? "centroMando" : "taberna")} />
+                )}
+
                 {pantalla === "gremioMensual" && (
                     <GremioMensual volver={() => setPantalla("taberna")} />
                 )}
 
                 {pantalla === "tablon" && (
                     <TablonQuests
+                        key={usuarioActivo}
                         cambiarPantalla={setPantalla}
                         usuarioActivo={usuarioActivo}
                     />

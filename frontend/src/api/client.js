@@ -90,7 +90,7 @@ async function request(url, options = {}) {
         return null;
     }
 
-    let datos = null;
+    let datos;
 
     try {
         datos = await respuesta.json();
@@ -146,8 +146,8 @@ export const misionesApi = {
 
     abandonar: (id) => request(`/misiones/${id}/abandonar/`, { method: "POST", body: "{}" }),
 
-    disponibles: () =>
-        request("/mision-aleatoria/"),
+    disponibles: (alcance = "roles") =>
+        request(`/mision-aleatoria/?alcance=${encodeURIComponent(alcance)}`),
 
     activa: (usuario) =>
         request(
@@ -293,4 +293,38 @@ export const opcionesDialogoApi = {
         request(`/opciones-dialogo/${id}/`, {
             method: "DELETE"
         })
+};
+
+// Centro de mando: todos los permisos se comprueban también en Django.
+export const kaiserApi = {
+    centro: () => request("/kaiser/centro/"),
+    crear: (quests) => request("/kaiser/quests/", {
+        method: "POST", body: JSON.stringify({ quests })
+    }),
+    editar: (id, datos) => request(`/kaiser/quests/${id}/`, {
+        method: "PUT", body: JSON.stringify(datos)
+    }),
+    dependencias: (id, prerrequisitos_ids) => request(`/kaiser/quests/${id}/dependencias/`, {
+        method: "PUT", body: JSON.stringify({ prerrequisitos_ids })
+    }),
+    revisar: (id, datos) => request(`/kaiser/quests/${id}/revision/`, {
+        method: "POST", body: JSON.stringify(datos)
+    }),
+};
+
+
+export const notificacionesApi = {
+    listar: () => request("/notificaciones/"),
+    leer: (datos) => request("/notificaciones/leer/", {
+        method: "POST", body: JSON.stringify(datos)
+    }),
+};
+
+
+export const mascotasApi = {
+    obtener: () => request("/mascota/"),
+    adoptar: () => request("/mascota/adoptar/", { method: "POST", body: "{}" }),
+    cuidar: () => request("/mascota/cuidar/", { method: "POST", body: "{}" }),
+    nombrar: nombre => request("/mascota/nombre/", { method: "POST", body: JSON.stringify({ nombre }) }),
+    registro: () => request("/kaiser/mascotas/"),
 };

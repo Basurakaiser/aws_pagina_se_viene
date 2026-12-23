@@ -1,0 +1,84 @@
+.refugio { position:fixed; inset:0; overflow:auto; background:linear-gradient(125deg,#20150eea,#1f2e21cc),url("/recursos/imagenes/madera.png") center/cover; color:#f5e6c1; text-align:left; font:16px/1.45 Georgia,serif; padding:24px max(18px,calc((100vw - 1100px)/2)) 40px; }
+.refugio-cabecera { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #b78a4a70; padding-bottom:17px; margin-bottom:22px; }
+.refugio-cabecera h1 { color:#f4d69b; font-size:clamp(23px,4vw,40px); margin:0; line-height:1.08; }
+.refugio-cabecera div { text-align:center; }
+.refugio-cabecera p { font-size:13px; color:#d6c08a; margin:0 0 5px; }
+.refugio-nombre { font-weight:bold; color:#e6bd74; }
+.refugio-tabs { display:flex; gap:8px; justify-content:center; margin:0 0 18px; }
+.refugio-tabs button[aria-pressed="true"] { background:#edca82; color:#392410; }
+.refugio-mensaje { padding:12px; border:1px solid #8eab6b; background:#314626; border-radius:7px; margin:0 0 14px; text-align:center; }
+.refugio-mensaje.error { background:#5e3023; border-color:#bd765a; }
+.refugio-mensaje button { margin-left:10px; }
+.refugio-adopcion { max-width:680px; margin:28px auto; padding:28px; text-align:center; background:#e5d0a3; color:#382615; border:4px double #a47a42; border-radius:12px; box-shadow:0 14px 38px #0007; }
+.refugio-adopcion h2 { color:#4d2d15; margin:12px 0; font-size:30px; }
+.refugio-caja-huevos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.refugio-caja-huevos .refugio-retrato { border-radius:7px; border:2px solid #a87d42; width:100%; }
+.refugio-adopcion .refugio-detalle { color:#71512c; }
+.refugio-contenido { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:18px; }
+.refugio-visor,.refugio-datos section,.refugio-registro { background:#ebd8b0; border:4px double #a67b40; border-radius:10px; color:#422813; padding:20px; box-shadow:0 8px 21px #0007; }
+.refugio-visor header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:15px; }
+.refugio-visor h2 { margin:4px 0 0; line-height:1.12; color:#4e2c15; font-size:clamp(23px,4vw,34px); overflow-wrap:anywhere; }
+.refugio-visor header p { margin:0; font-size:13px; color:#79562f; }
+.refugio-estado { padding:7px 10px; background:#eed29b; color:#6a481d; border:1px solid #b68a49; border-radius:99px; font-size:13px; font-weight:bold; }
+.refugio-estado.ok { color:#304a28; background:#d0dfb0; border-color:#8a9e60; }
+.refugio-habitat { position:relative; display:grid; place-items:center; overflow:hidden; min-height:300px; aspect-ratio:1.27; border:3px double #b38b4f; border-radius:8px; background:radial-gradient(ellipse at 48% 60%,#7a805080 0%,#263d28 60%,#16261e 100%); box-shadow:inset 0 0 28px #100f08ab; isolation:isolate; }
+.refugio-habitat:before { content:""; position:absolute; top:0; right:0; bottom:0; left:0; opacity:.5; background:repeating-linear-gradient(83deg,transparent 0 9%,#1b2e18a8 10% 11%,transparent 12% 18%),radial-gradient(ellipse at 6% 15%,#a2a45d66,transparent 37%); z-index:-1; }
+.refugio-incubadora { background:radial-gradient(ellipse at center,#dabc7c,#6d4824); }
+.refugio-luz { position:absolute; bottom:12%; width:80%; height:34%; background:radial-gradient(ellipse,#caaf694d,transparent 64%); z-index:-1; }
+.refugio-retrato { position:relative; width:min(86%,360px); aspect-ratio:1; background-size:300% 300%; background-repeat:no-repeat; }
+.refugio-habitat .refugio-criatura-arte { animation:refugio-respirar 4s ease-in-out infinite; transform-origin:center bottom; filter:drop-shadow(0 8px 8px #0008); }
+.refugio-habitat .refugio-huevo-arte { width:min(74%,330px); border:2px solid #d9aa66; border-radius:8px; filter:drop-shadow(0 10px 8px #35230b88); }
+.refugio-habitat .refugio-feliz { animation:refugio-salto .8s ease-in-out both; }
+.refugio-corazon { position:absolute; top:15%; right:20%; font-size:34px; color:#f3bd9e; animation:refugio-corazon .8s ease-out both; pointer-events:none; text-shadow:0 2px 8px #573626; }
+@keyframes refugio-respirar { 0%,100%{transform:scale(1)}50%{transform:scale(1.035,.98)} }
+@keyframes refugio-salto { 0%,100%{transform:translateY(0)}35%{transform:translateY(-22px) rotate(-3deg)}65%{transform:translateY(-6px) rotate(3deg)} }
+@keyframes refugio-corazon { from{transform:translateY(15px);opacity:.9}to{transform:translateY(-24px);opacity:0} }
+.refugio-acciones { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px; }
+.refugio-detalle { color:#6d4c2d; font-size:14px; line-height:1.4; margin:10px 0 0; }
+.refugio-nombrar { margin-top:18px; border-top:1px solid #bca16f; padding-top:12px; }
+.refugio-nombrar label { display:block; font-weight:bold; font-size:14px; margin-bottom:8px; }
+.refugio-nombrar div { display:flex; gap:8px; }
+.refugio-nombrar input { min-width:0; flex:1; background:#fff0d3; color:#392410; padding:9px; border:1px solid #a17a48; border-radius:5px; font:inherit; }
+.refugio-datos { display:grid; gap:12px; align-content:start; }
+.refugio-datos h3 { color:#4e2c15; margin:0 0 13px; font-size:21px; }
+.refugio-progreso-label { display:flex; justify-content:space-between; gap:6px; font-size:14px; }
+.refugio-datos progress { display:block; width:100%; accent-color:#68804d; height:16px; margin:5px 0 14px; }
+.refugio-etapas { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:0; list-style:none; text-align:center; margin:0; }
+.refugio-etapas li { padding:6px 2px; font-size:13px; border-top:3px solid #baac8b; color:#887553; }
+.refugio-etapas li.alcanzada { border-color:#62794a; color:#384a2d; font-weight:bold; }
+.refugio-etapas small { display:block; font-size:11px; font-weight:400; }
+.refugio-semana { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; }
+.refugio-semana span { font-size:12px; color:#765a37; }
+.refugio-semana b { display:grid; place-items:center; margin:5px auto; width:min(100%,34px); aspect-ratio:1; border-radius:50%; color:#987951; border:1px solid #bda577; background:#e1cba0; }
+.refugio-semana b.hecho { background:#68804d; color:#fff0ce; border-color:#47603a; }
+.refugio-ritmo { margin:8px 0; font-size:15px; color:#415633; }
+.refugio-puntos { font-size:31px; color:#4c633e; }
+.refugio-registro header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.refugio-registro h2 { margin:0; }
+.refugio-registro p { margin:4px 0; color:#74532f; }
+.refugio-resumen { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:18px 0; }
+.refugio-resumen div { display:grid; text-align:center; background:#dbc095; padding:12px 4px; border:1px solid #bb965d; border-radius:7px; }
+.refugio-resumen b { font-size:24px; }
+.refugio-resumen small { font-size:12px; }
+.refugio-lista { display:grid; gap:8px; }
+.refugio-lista article { display:flex; gap:12px; align-items:center; background:#f3e4c2; border:1px solid #bda16f; border-radius:7px; padding:8px; }
+.refugio-mini,.refugio-mini-vacio { flex:none; width:60px; height:60px; border-radius:4px; }
+.refugio-mini-vacio { display:grid; place-items:center; background:#c4a879; color:#fff0cb; font-size:24px; }
+.refugio-lista h3 { margin:0; font-size:17px; }
+.refugio-lista p { font-size:14px; overflow-wrap:anywhere; }
+.refugio-lista small { color:#6e512e; font-size:12px; }
+@media(max-width:720px) {
+  .refugio { padding:14px 12px 26px; }
+  .refugio-cabecera { gap:6px; }
+  .refugio-cabecera h1 { font-size:23px; }
+  .refugio-cabecera p { font-size:11px; }
+  .refugio-cabecera .gremio-boton { font-size:13px; padding:8px; }
+  .refugio-nombre { display:none; }
+  .refugio-contenido { grid-template-columns:1fr; }
+  .refugio-visor,.refugio-datos section,.refugio-registro { padding:12px; }
+  .refugio-habitat { min-height:0; aspect-ratio:1.1; }
+  .refugio-adopcion { padding:16px; }
+  .refugio-adopcion h2 { font-size:25px; }
+  .refugio-acciones .gremio-boton { font-size:14px; padding:9px 5px; }
+}
+@media(prefers-reduced-motion:reduce) { .refugio-habitat .refugio-retrato,.refugio-corazon { animation:none; } }

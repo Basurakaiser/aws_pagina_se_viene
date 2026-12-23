@@ -1,0 +1,63 @@
+/* Integración de las funciones nuevas con la escena original de 3ed36e9.
+   QuestActiva.css conserva el archivo original sin modificaciones. */
+.quest-activa .quest-gestion {
+    position: absolute;
+    top: 85px;
+    left: 20px;
+    width: min(21vw, 300px);
+    max-height: calc(100% - 105px);
+    overflow: auto;
+    z-index: 40;
+    display: grid;
+    gap: 10px;
+    background: rgba(39, 23, 12, .94);
+    border: 2px solid #ad814a;
+    border-radius: 8px;
+    padding: 14px;
+    color: #f2d7a4;
+    text-align: left;
+    box-shadow: 0 5px 18px #0009;
+    overflow-wrap: anywhere;
+}
+.quest-gestion p { margin: 0; font-size: 15px; line-height: 1.4; }
+.quest-gestion .quest-gestion-estado { font-weight: bold; color: #f2c774; }
+.quest-gestion-selector { display: grid; gap: 6px; font-weight: bold; }
+.quest-gestion select, .quest-gestion textarea {
+    width: 100%; min-width: 0; box-sizing: border-box;
+    background: #f4deb3; color: #432815; border: 1px solid #ba925d;
+    border-radius: 4px; padding: 8px; font: 15px Georgia, serif;
+}
+.quest-gestion textarea { resize: vertical; }
+.quest-activa .quest-descripcion {
+    min-height: 0; overflow-y: auto; pointer-events: auto;
+    white-space: pre-line;
+}
+.quest-activa .quest-imagen-pergamino { pointer-events: none; }
+.quest-activa .quest-error { max-width: 90%; overflow-wrap: anywhere; }
+.quest-estado-error { background:#f7cfba; color:#74241d; border:1px solid #bb6e59; }
+.quest-confirmacion { width:min(92vw,440px); color:#432815; background:#f4ddb2; border:4px double #9c713d; padding:24px; border-radius:8px; font-family:Georgia,serif; box-sizing:border-box; }
+.quest-confirmacion::backdrop { background:#0d0705bc; backdrop-filter:blur(4px); }
+.quest-confirmacion h2 { margin:0 0 12px; font: bold 24px Georgia,serif; color:#432815; }
+.quest-confirmacion-acciones { display:grid; gap:10px; margin-top:18px; }
+@media (max-width: 1100px) {
+    .quest-activa {
+        display: flex; flex-direction: column; align-items: center;
+        gap: 16px; height: 100dvh; overflow-x: hidden; overflow-y: auto;
+        padding: 16px 14px 30px; background-attachment: local;
+    }
+    .quest-activa .quest-boton-regresar { position: relative; top: auto; left: auto; align-self: flex-start; }
+    .quest-activa .quest-gestion { position: relative; top: auto; left: auto; width: min(100%, 480px); max-height: none; overflow: visible; }
+    .quest-activa .quest-pergamino { position: relative; left: auto; top: auto; width: min(100%, 470px); transform: none; }
+    .quest-activa .quest-categoria { margin-bottom: 10px; font-size: clamp(13px, 2.8vw, 17px); }
+    .quest-activa .quest-descripcion { font-size: clamp(14px, 3vw, 24px); }
+    .quest-activa .quest-datos-inferiores { gap: 4px; padding-bottom: 0; }
+    .quest-activa .quest-prioridad, .quest-activa .quest-recompensa, .quest-activa .quest-roles { font-size: clamp(12px, 2.6vw, 18px); }
+    .quest-activa .quest-zona-entrega { position: relative; left: auto; top: auto; width: min(100%, 560px); transform: none; }
+    .quest-activa .quest-circulo-vinculo { left: auto; top: auto; width: 100%; height: auto; aspect-ratio: 630/500; }
+    .quest-activa .quest-input-vinculo { font-size: clamp(11px, 2vw, 13px); padding: 8px; }
+    .quest-activa .quest-zona-sellar { left: auto; top: auto; margin-top: 0; }
+    .quest-activa .quest-boton-invocador { width: 130px; height: 130px; }
+    .quest-activa .quest-texto-sellar { left: auto; top: auto; transform: none; font-size: 18px; color: #f3d094; text-shadow: 1px 2px 4px #160c06; }
+    .quest-activa .quest-sin-mision { position: relative; inset: auto; flex: 1; width: 100%; }
+    .quest-activa .quest-mensaje-sin-mision { max-width: 100%; width: 430px; padding: 24px; }
+}
