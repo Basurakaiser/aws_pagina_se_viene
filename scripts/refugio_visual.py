@@ -154,6 +154,37 @@ def run(browser,origin,args,mobile):
     data['mascota']=pet('cria',1,13)
     p.reload()
     loaded()
+    if args.input:
+        # Solo el dibujo síncrono del clic. Un cuadro autónomo entre el
+        # contacto y la activación del botón daría un falso positivo.
+        p.evaluate("""()=>{
+          window.responses=[]
+          let start, active=false
+          document.addEventListener('pointerdown', e=>{
+            if(e.target.closest('.rf-toys button')) start=performance.now()
+          },true)
+          document.addEventListener('click', e=>{
+            active=!!e.target.closest('.rf-toys button')
+          },true)
+          document.addEventListener('click', ()=>{active=false})
+          const proto=CanvasRenderingContext2D.prototype, draw=proto.drawImage
+          proto.drawImage=function(...args){
+            const result=draw.apply(this,args)
+            if(active && this.canvas.closest('.rf-stage')){
+              responses.push(performance.now()-start)
+              active=false
+            }
+            return result
+          }
+        }""")
+        for index in range(100):
+            toy=p.locator('.rf-toys button').nth(index%3)
+            toy.tap() if mobile else toy.click()
+        times=sorted(p.evaluate('responses'))
+        assert len(times)==100 and len(posts)==1 and not errors, (len(times),posts,errors)
+        print('Contacto a dibujo, móvil, n, p95 y máximo en ms',mobile,len(times),times[94],times[-1],flush=True)
+        ctx.close()
+        return
     snap('bosque')
     drag(center(p.locator('[data-tool=pet]')),p.evaluate('point'))
     p.get_by_text('1 caricia',exact=False).wait_for()
@@ -248,6 +279,7 @@ def run(browser,origin,args,mobile):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--captures',action='store_true')
+    parser.add_argument('--input',action='store_true')
     parser.add_argument('--long',action='store_true')
     parser.add_argument('--sheet',type=Path)
     opts=parser.parse_args()

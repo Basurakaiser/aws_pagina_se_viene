@@ -41,6 +41,14 @@ El cuaderno conserva por mascota la zona de caricia, ritmo, juguetes, racha y pa
 
 El módulo memory.js protege las escrituras de pestañas antiguas. Al eclosionar solo hereda caricias y cuidados del huevo. Los máximos de juegos y preferencias se combinan únicamente dentro de la misma especie. Los contadores simultáneos locales pueden subestimar dos gestos coincidentes. Los recuerdos se pierden al borrar el almacenamiento del navegador. Ninguno participa en el calendario o los puntos de Django.
 
-Antes de publicar conviene repetir en Safari iOS y Chrome Android físicos, comprobar latencia de entrada con 100 gestos por plataforma y validar el adaptador con recursos reales de DragonBones cuando estén disponibles.
+Antes de publicar conviene repetir en Safari iOS y Chrome Android físicos, repetir la medición de latencia hasta la presentación física y validar el adaptador con recursos reales de DragonBones cuando estén disponibles.
 
 Se repitieron los gestos y el desmontaje en ambas vistas con `python -I scripts/refugio_visual.py --sheet /tmp/vis3`. La [lámina de 27 poses](vida/especies.jpg) agrupa, de arriba abajo, crías, juveniles y adultos en bloques de tres filas.
+
+## Simulación prolongada
+
+Con `cd frontend && REFUGIO_LONG=1 node --test tests/*.mjs` pasaron las 26 pruebas que había al arrancar el ensayo. Los dos casos nuevos de almacenamiento se verificaron en la tanda corta de 28. El motor simulado se mantuvo idéntico. La matriz de 100 semillas y 600 segundos por combinación completó 129 600 000 pasos, 705 225 transiciones y cero oscilaciones según el detector de la prueba. La simulación independiente de 14 días del renacuajo adulto procesó 72 576 000 pasos, 4032 caricias, 3833 juegos y cero alimentaciones. Es tiempo acelerado de simulación, sin navegador ni conexión al servidor.
+
+## Respuesta al lanzar juguetes
+
+Ejecutar `python -I scripts/refugio_visual.py --input`. Se alternan pelota, pluma y burbuja 100 veces por contexto. El intervalo empieza en pointerdown y termina al regresar de drawImage durante el clic del juguete. Se excluyen los cuadros autónomos entre ambos eventos. En PC se obtuvo p95 de 0,8 ms y máximo de 1,8 ms. En móvil emulado se obtuvo p95 de 2,5 ms y máximo de 5,3 ms. Los 200 lanzamientos tuvieron dibujo y ninguno generó un POST adicional. El controlador automático pulsa y suelta rápidamente. Esta medición no incluye la presentación del compositor ni el tiempo de contacto de un dedo real.
