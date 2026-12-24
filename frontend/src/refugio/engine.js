@@ -211,6 +211,11 @@ export function createWorld({ atlas, stage, seed = 1, memory } = {}) {
     curiosity: species.curiosity,
     affection: bond(history),
     toy: null,
+    wish: null,
+    nextWish: history.plays ? 0 : 480,
+    wishUntil: 0,
+    wishes: 0,
+    unanswered: 0,
     lastPet: -120,
     returnAt: 0,
     phase: 0,
@@ -252,6 +257,7 @@ export function createWorld({ atlas, stage, seed = 1, memory } = {}) {
     w.reaction = 0.72
     w.valence = 0.58
   }
+  considerPlay(w)
   w.gait = (1 + 0.06 * history.paceBias) * (stage === 'cria' ? 1.04 : stage === 'adulto' ? 0.96 : 1)
   w.breathPhase = w.phase
   w.targetX = random(w) < 0.5 ? 270 : 730
@@ -294,6 +300,10 @@ function describe(w) {
 }
 
 function begin(w, action, mood, ticks, targetX = w.x, targetY = w.y) {
+  if (['grab', 'pet', 'eat', 'warm', 'sleep'].includes(action)) {
+    w.wish = null
+    w.nextWish = Math.max(w.nextWish, w.tick + 900)
+  }
   w.greeting = false
   if (action !== 'pet') w.favoriteTouch = false
   w.action = action
@@ -318,8 +328,34 @@ function moveHeld(w, x, y) {
   w.lastMove = w.tick
 }
 
-function invite(w, x, y, type) {
+// La propuesta acompaña la actividad espontánea sin reservar el turno
+// ni consumir la secuencia aleatoria que gobierna el movimiento.
+function considerPlay(w) {
+  if (w.atlas === null) return
+  if (!w.wish && (w.tick < w.nextWish || w.unanswered >= 2)) return
+  if (w.toy || w.grabbed || w.energy < 0.4 || w.action === 'sleep' || (w.wish && w.tick >= w.wishUntil)) {
+    w.wish = null
+    return
+  }
+  if (w.wish || !['idle', 'look', 'walk'].includes(w.action) || w.returnAt > w.tick) return
+  const { duos, favorite, streak, lastToy, plays } = w.memory
+  const options = TOYS.filter((id) => id !== lastToy && id !== favorite)
+  const familiar = duos.includes(favorite) ? favorite : duos[0]
+  const explore = streak >= 3 || w.wishes % 2 === 1
+  const type = explore ? options[(plays + w.atlas + w.wishes) % options.length] : familiar || favorite
+  w.wish = { type, reunion: duos.includes(type) }
+  w.wishes++
+  w.unanswered++
+  w.wishUntil = w.tick + 600
+  w.nextWish = w.tick + Math.round(3600 - 900 * w.profile.curiosity)
+}
+
+function invite(w, x, y, type, guided = false) {
   if (!TOYS.includes(type)) type = w.memory.favorite
+  const accepted = !guided && w.wish?.type === type
+  w.wish = null
+  w.unanswered = 0
+  w.nextWish = w.tick + 1800
   const familiar = type === w.memory.favorite
   const caution = w.profile.caution * (1 - w.trust * 0.32)
   const familiarPlay = type === w.memory.lastToy
@@ -331,7 +367,7 @@ function invite(w, x, y, type) {
   const delay = Math.round(12 + caution * 90 + random(w) * 24 - (familiar ? 8 : 0)) + pause
   w.toy = {
     type,
-    guided: false,
+    guided,
     touching: false,
     radius: type === 'ball' ? 35 : 29,
     x: clamp(x, 40, 960),
@@ -348,6 +384,11 @@ function invite(w, x, y, type) {
   }
   const shy = w.profile.style === 'hide' && !familiar
   begin(w, 'look', shy ? 'shy' : 'curious', delay, x, y)
+  if (accepted) {
+    w.mood = 'happy'
+    w.intent = 'bond'
+    w.observation = '¡Era justo el juguete que pedía!'
+  }
   w.arousal = clamp(w.arousal + 0.21)
   if (shy) w.valence = Math.min(w.valence, -0.12)
   w.reaction = 0.65
@@ -372,6 +413,7 @@ export function interact(w, action, x = w.x, y = w.y, type) {
     }
     case 'grab':
       if (w.grabbed || Math.hypot(x - w.x, y - w.y) > w.radius * 1.15) return false
+      w.unanswered = 0
       w.grabbed = true
       w.offsetX = w.x - x
       w.offsetY = w.y - y
@@ -397,6 +439,7 @@ export function interact(w, action, x = w.x, y = w.y, type) {
       // El botón equivalente acierta la zona aunque no haya coordenadas.
       const height = (y - w.y) / w.radius
       const spot = height < -0.25 ? 'head' : height > 0.25 ? 'belly' : 'back'
+      w.unanswered = 0
       w.favoriteTouch = w.atlas !== null && (!Number.isFinite(arguments[3]) || spot === w.memory.favoriteSpot)
       if (w.tick - w.lastPet >= 75) {
         w.memory.pets = count(w.memory.pets + 1)
@@ -415,15 +458,17 @@ export function interact(w, action, x = w.x, y = w.y, type) {
     }
     case 'feed':
     case 'warm':
+      w.unanswered = 0
       w.memory.feeds = count(w.memory.feeds + 1)
       w.energy = clamp(w.energy + 0.28)
       w.comfort = 1
       w.valence = clamp(w.valence + 0.45, -1, 1)
       if (!w.grabbed) begin(w, action === 'feed' ? 'eat' : 'warm', 'happy', 106, x, y)
       break
+    case 'firefly':
     case 'toy':
       if (w.grabbed || w.atlas === null) return false
-      invite(w, x, y, type)
+      invite(w, x, y, type, action === 'firefly')
       return true
     default:
       return false
@@ -731,6 +776,7 @@ export function step(w) {
   w.energy = clamp(w.energy + rate / HZ)
   w.comfort = clamp(w.comfort + ((sleeping ? 0.82 : 0.6) - w.comfort) * 0.0004)
   w.curiosity = clamp(w.curiosity + (active ? -0.033 : 0.021) / HZ)
+  considerPlay(w)
   express(w, sleeping, active)
   if (w.tick > w.nextBlink + 6) w.nextBlink = w.tick + 115 + Math.floor(random(w, 'blinkRng') * 190)
   w.blink = sleeping ? 1 : clamp(1 - Math.abs(w.tick - w.nextBlink) / 6)

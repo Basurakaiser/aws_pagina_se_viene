@@ -124,7 +124,8 @@ export default function Habitat({ pet, onCare, blocked, event }) {
   const [status, show] = useState({})
   const [failed, fail] = useState(false)
   const [tip, hint] = useState('')
-  const [toy, setToy] = useState('ball')
+  const [selection, setToy] = useState('ball')
+  const toy = status.wish?.type || selection
   const [tool, setTool] = useState('move')
   const [attempt, retry] = useState(0)
   const initial = useRef({ pet, reveal: event?.evolved })
@@ -188,7 +189,7 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     if (mode === 'move' && runtime.current?.onToy(at.x, at.y) && runtime.current.send('return')) return
     if (mode === 'move' && !at.hit) return
     if (mode === 'move' && !runtime.current?.send('grab', at.x, at.y)) return
-    gesture.current = { id: e.pointerId, mode, startX: e.clientX, startY: e.clientY, moved: false }
+    gesture.current = { id: e.pointerId, mode, toy, startX: e.clientX, startY: e.clientY, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
     hint('')
     if (mode === 'pet' && at.hit) runtime.current?.send('pet', at.x, at.y)
@@ -233,7 +234,8 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     if (g.mode === 'pet' && g.moved)
       hint(g.pet ? 'Disfrutó la caricia.' : 'Pasa la mano sobre tu compañero.')
     if (g.mode === 'toy' && g.moved && at.x >= 0 && at.x <= 1000 && at.y >= 0 && at.y <= 600) {
-      rt?.send('toy', at.x, at.y, toy)
+      setToy(g.toy)
+      rt?.send('toy', at.x, at.y, g.toy)
       hint('Cuando te lo devuelva, toca el juguete o pulsa Devolver.')
     }
     if (g.mode === 'care' && g.moved) {
@@ -391,8 +393,10 @@ export default function Habitat({ pet, onCare, blocked, event }) {
                   click(e, () => {
                     if (waiting) return
                     if (status.canReturn) runtime.current?.send('return')
-                    else
+                    else {
+                      setToy(toy)
                       runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, toy)
+                    }
                     hint('Toca el juguete o pulsa Devolver para mantener el juego.')
                   })
                 }
@@ -423,6 +427,7 @@ export default function Habitat({ pet, onCare, blocked, event }) {
                 <button
                   key={id}
                   aria-pressed={id === toy}
+                  data-wish={status.wish?.type === id || undefined}
                   onClick={() => {
                     setToy(id)
                     runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, id)
@@ -459,9 +464,12 @@ export default function Habitat({ pet, onCare, blocked, event }) {
         <>
           <div className="rf-observe">
             <b>
-              {status.favoriteTouch
-                ? '¡Encontraste su caricia favorita!'
-                : status.observation || status.signature}
+              {status.wish
+                ? (status.wish.reunion ? 'Quiere repetir el dúo con la ' : 'Te invita a jugar con la ') +
+                  toys[status.wish.type].toLowerCase()
+                : status.favoriteTouch
+                  ? '¡Encontraste su caricia favorita!'
+                  : status.observation || status.signature}
             </b>{' '}
             · {status.pets || 0} {status.pets === 1 ? 'caricia' : 'caricias'} · {status.plays || 0}{' '}
             {status.plays === 1 ? 'juego' : 'juegos'} en este dispositivo

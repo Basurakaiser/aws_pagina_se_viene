@@ -70,3 +70,13 @@ Pasaron 31 pruebas de frontend tras incorporar la memoria. En Chromium se pulsó
 La prueba `--rally` activa el movimiento reducido con el segundo pase en vuelo. Antes del ajuste se agotaba la espera de 2500 ms para Devolver porque se detenía el reloj sin procesar la recepción. Ahora, con el lienzo visible, se resuelve el lanzamiento hasta el primer contacto o la caducidad, con un límite de 721 pasos internos. Al volver al movimiento normal se puede completar la tercera devolución. La misma prueba pasó en ambas vistas de Chromium, incluida la recuperación en etapa juvenil.
 
 La repetición de Luciérnaga tras añadir el cuaderno de dúos completó las ocho rondas. El p95 fue de 18,5 ms en PC y 18,1 ms en móvil emulado. Las capturas de esta carpeta corresponden a esa repetición. Para la próxima revisión en hardware real, alternar la preferencia del sistema en mitad de un pase y comprobar que se conserva el foco al volver a la página.
+
+## Invitaciones de la mascota
+
+Al volver después de una partida, la mascota puede proponer un dúo recordado. Tras tres juegos seguidos con el mismo juguete busca variedad. Un globo muestra el juguete, el botón correspondiente queda señalado y Jugar acepta la propuesta. Se puede elegir otro juguete o acariciar a la mascota. El lanzamiento por arrastre conserva el objeto elegido al iniciar el gesto. [Escritorio](vida/invitacion-pc.png) · [Móvil emulado](vida/invitacion-movil.png).
+
+El motor decide sin gastar números de la secuencia de movimiento. La invitación dura hasta 600 pasos activos. No se ofrece durante el sueño, con poca energía, al sostener a la criatura, durante otra partida o dentro del huevo. En movimiento reducido la propuesta inicial puede permanecer visible hasta interactuar. Ignorarla no cambia el vínculo, la energía, el confort, la posición, las preferencias ni las recompensas. La luciérnaga tiene su propia acción para evitar aceptar por accidente una petición de burbuja.
+
+En diez minutos simulados con cada adulto y semilla 21, el primer ensayo produjo entre siete y nueve propuestas por criatura. El ajuste limita las invitaciones ignoradas a dos por periodo sin interacción. Se verificó que las nueve especies retomaran la iniciativa tras una caricia. El contador se reinicia en cada visita y no añade datos persistentes.
+
+Repetir con `cd frontend && node --test tests/wish.test.mjs`. Desde la raíz, `python -I scripts/refugio_visual.py --rally --captures` comprueba que el dúo con pelota de la cría inspire una propuesta en la visita juvenil y que Enter la acepte sin solicitudes adicionales de cuidado. Las capturas usan cuentas simuladas. Sigue pendiente contrastar el ritmo de invitaciones con jugadores reales.

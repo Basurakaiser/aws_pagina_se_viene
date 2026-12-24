@@ -105,19 +105,21 @@ function expression(c, w, pose, reduced) {
   const y = Math.max(50, pose.y - pose.radius - 16)
   // Reservar el gesto de cariño para los corazones que brotan al contacto.
   const touching = !reduced && pose.action === 'pet' && w.tick - w.lastPet < 54
-  if (symbol && !touching) {
+  if ((symbol || w.wish) && !touching) {
     c.save()
     const side = x < pose.x ? 1 : -1
     c.translate(x, y - (reduced ? 0 : Math.sin(pose.ticks / 13) * 3))
     ellipse(c, 19 * side, 37, 7, 6, '#ffefd1')
     ellipse(c, 31 * side, 48, 4, 4, '#ffefd1')
     ellipse(c, 0, 4, 39, 36, '#523e2944')
-    ellipse(c, 0, 0, 38, 35, '#ffefd1')
+    ellipse(c, 0, 0, 38, 35, w.wish ? '#164144' : '#ffefd1')
+    if (w.wish) ellipse(c, 0, 0, 38, 35, '#ffdb89', true)
     c.fillStyle = '#402838'
     if (w.mood === 'happy') c.fillStyle = '#bb3850'
     c.textAlign = 'center'
     c.font = 'bold 42px Georgia'
-    c.fillText(symbol, 0, 13)
+    if (w.wish) toy(c, { x: 0, y: 0, radius: w.wish.type === 'feather' ? 15 : 21, type: w.wish.type })
+    else c.fillText(symbol, 0, 13)
     c.restore()
   }
   if (!reduced && p > 0.04 && !['pet', 'play', 'eat', 'warm'].includes(w.action)) {

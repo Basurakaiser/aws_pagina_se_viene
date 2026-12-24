@@ -135,7 +135,7 @@ def run(browser,origin,args,mobile):
             p.mouse.move(*end,steps=8)
             p.mouse.up()
     def snap(tag):
-        if args.captures:
+        if args.captures and not args.rally:
             p.screenshot(path=ART/(tag+('-movil' if mobile else '-pc')+'.jpg'),quality=90)
     def loaded():
         p.wait_for_function('point && samples.length>1')
@@ -177,6 +177,16 @@ def run(browser,origin,args,mobile):
         loaded()
         p.locator('.rf-notebook summary').click()
         p.get_by_text('Recuerda el sello que dibujaron juntos con la pelota.',exact=True).wait_for()
+        assert len(posts)==1 and not errors
+        p.get_by_text('Quiere repetir el dúo con la pelota',exact=False).wait_for()
+        assert p.locator('[data-wish]').inner_text().startswith('Pelota')
+        p.locator('.rf-notebook summary').click()
+        p.locator('canvas').evaluate("c=>c.scrollIntoView({block:'center'})")
+        if args.captures:
+            p.screenshot(path=ROOT/'docs/refugio/vida'/('invitacion-movil.png' if mobile else 'invitacion-pc.png'))
+        tool.press('Enter')
+        p.get_by_role('button',name='Devolver').wait_for(timeout=15000)
+        assert p.locator('[data-wish]').count()==0
         assert len(posts)==1 and not errors
         print('Dúo sin perder el foco ni duplicar turnos',mobile,flush=True)
         ctx.close()

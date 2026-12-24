@@ -69,6 +69,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       energy: Math.round(world.energy * 100),
       comfort: Math.round(world.comfort * 100),
       affection: Math.round(world.affection * 100),
+      wish: game ? null : world.wish,
       favorite: world.memory.favorite,
       pets: world.memory.pets,
       plays: world.memory.plays,
@@ -191,9 +192,8 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       if (world.atlas === null || !loaded) return
       interact(world, 'cancel')
       const next = garden(world, game ? game.round + 1 : gardens)
-      if (!interact(world, 'toy', next.x, next.y, 'bubble')) return
+      if (!interact(world, 'firefly', next.x, next.y, 'bubble')) return
       game = next
-      world.toy.guided = true
       // En modo reducido no hay reloj continuo. Resolver la anticipación
       // antes del primer gesto permite que la entrega se reconozca al tocar.
       if (reduced.matches) {
