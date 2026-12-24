@@ -323,10 +323,16 @@ function begin(w, action, mood, ticks, targetX = w.x, targetY = w.y) {
 function moveHeld(w, x, y) {
   const nextX = clamp(x + w.offsetX, w.radius, 1000 - w.radius)
   const nextY = clamp(y + w.offsetY, w.radius, FLOOR - w.radius)
-  // Estimación acotada incluso si el puntero cruza la pantalla en un evento.
-  const elapsed = Math.max(1, w.tick - w.lastMove)
-  w.vx = clamp(((nextX - w.x) * HZ) / elapsed, -260, 260)
-  w.vy = clamp(((nextY - w.y) * HZ) / elapsed, -210, 210)
+  // Todos los eventos de un mismo paso comparten el origen. El último
+  // representa el desplazamiento completo incluso en pantallas rápidas.
+  if (w.tick !== w.lastMove) {
+    w.sampleX = w.x
+    w.sampleY = w.y
+    w.sampleTick = w.lastMove
+  }
+  const elapsed = Math.max(1, w.tick - w.sampleTick)
+  w.vx = clamp(((nextX - w.sampleX) * HZ) / elapsed, -260, 260)
+  w.vy = clamp(((nextY - w.sampleY) * HZ) / elapsed, -210, 210)
   w.x = nextX
   w.y = nextY
   w.lastMove = w.tick
@@ -421,7 +427,9 @@ export function interact(w, action, x = w.x, y = w.y, type) {
       w.grabbed = true
       w.offsetX = w.x - x
       w.offsetY = w.y - y
-      w.lastMove = w.tick
+      w.sampleX = w.x
+      w.sampleY = w.y
+      w.sampleTick = w.lastMove = w.tick
       w.vx = w.vy = 0
       begin(w, 'grab', 'surprised', Infinity, x, y)
       w.arousal = clamp(w.arousal + 0.35)

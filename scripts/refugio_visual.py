@@ -273,6 +273,15 @@ def run(browser,origin,args,mobile):
     start=p.evaluate('samples.length')
     p.wait_for_timeout(150)
     assert start==p.evaluate('samples.length')
+    # Sin reloj continuo, soltar no debe añadir un empujón horizontal.
+    canvas=p.locator('canvas')
+    canvas.focus()
+    canvas.press('ArrowUp')
+    canvas.press('ArrowRight')
+    held=p.evaluate('point')
+    canvas.press('Space')
+    landed=p.evaluate('point')
+    assert abs(held[0]-landed[0])<1 and landed[1]>held[1], (held,landed)
     for _ in range(2):
         p.locator('[data-tool=pet]').click()
         p.wait_for_timeout(1300)

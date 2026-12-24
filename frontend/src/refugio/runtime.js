@@ -174,7 +174,9 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       for (let i = 0; i < 75; i++) step(world)
       lastPetTime = performance.now()
     }
-    const ok = interact(world, action, x, y, type)
+    // Sin reloj continuo no hay una velocidad temporal fiable al soltar.
+    const input = reduced.matches && action === 'release' ? 'cancel' : action
+    const ok = interact(world, input, x, y, type)
     if (ok && reduced.matches && ['release', 'cancel', 'toy', 'return'].includes(action)) {
       if (action === 'toy' || action === 'return') settleThrow()
       else {

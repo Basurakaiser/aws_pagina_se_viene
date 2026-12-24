@@ -90,3 +90,11 @@ Al recorrer la distancia de un radio corporal, los corazones acompañan la pasad
 - [Mano en escritorio](vida/mano-pc.png) · [Mano en móvil emulado](vida/mano-movil.png)
 - Con `cd frontend && node --test tests/stroke.test.mjs` se prueban cuatro cambios de dirección durante 240 pasos en 27 combinaciones de especie y etapa. Se comprueban el contador, la recuperación, el modo reducido y el ruido de un dedo quieto.
 - Con `python -I scripts/refugio_visual.py --stroke --captures` se envían 76 movimientos de ratón o táctiles sobre la cría. En ambas vistas se registró una caricia y ninguna petición adicional de cuidado. Se verificaron las 37 pruebas de frontend, ESLint del refugio y la compilación.
+
+## Soltar con distintas frecuencias de entrada
+
+Se reprodujo un gesto lineal de 30 pasos con la cría Funjiggo, semilla 40. El origen era (500, 389) y el destino (620, 299). Antes, con 1, 2, 4 y 8 eventos por paso, la componente horizontal al soltar era respectivamente de 240, 120, 60 y 30 unidades por segundo. El modelo solo veía el último fragmento del movimiento. Ahora mantiene la referencia del último paso con entrada y calcula el desplazamiento completo, sin acumular impulsos.
+
+Con `cd frontend && node --test tests/lift.test.mjs` las cuatro variantes producen 240 unidades horizontales y −180 verticales por segundo. Para cada una de las nueve especies se compararon posición, ángulo e impacto en los 60 pasos posteriores. Se cubrieron también la pausa antes de soltar, la cancelación y un segundo agarre. En movimiento reducido se descarta el impulso al soltar, ya que no hay reloj continuo. El ensayo visual usa las flechas y espacio y exige que la caída conserve la coordenada horizontal con menos de un píxel de diferencia.
+
+Tras el ajuste pasaron 39 casos de frontend, 51 de Django y la integración con SQLite temporal, incluidos el intercambio bilateral y la eclosión. Compilación y ESLint de los módulos y pruebas del refugio correctos. Chromium superó el ensayo de gestos en ambas vistas. La siguiente validación física consiste en comparar un arrastre oblicuo en pantallas de 60 y 120 Hz y repetir con movimiento reducido, comprobando la precisión del punto de caída y el tamaño de la mano sobre las especies más pequeñas.
