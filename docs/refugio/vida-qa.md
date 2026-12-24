@@ -64,3 +64,9 @@ La prueba tests/rally.test.mjs simula seis devoluciones por combinación de espe
 El cuaderno recuerda los juguetes con los que la pareja completó un sello. La lista local duos solo acepta los tres juguetes conocidos que constan en las preferencias. Al escribir se combinan los recuerdos compatibles ya guardados. Una pestaña con datos antiguos no borra un sello leído del mismo navegador. El almacenamiento local sigue sin garantizar escrituras atómicas simultáneas. El huevo no recibe esta lista y los registros previos sin duos se abren con la lista vacía.
 
 Pasaron 31 pruebas de frontend tras incorporar la memoria. En Chromium se pulsó dos veces Enter en cada uno de tres turnos, se conservó el foco y se recuperó el recuerdo de la pelota al recargar con la etapa juvenil, tanto en escritorio como en móvil emulado. Próxima comprobación en dispositivo físico con una partida por arrastre y otra con pulsaciones rápidas.
+
+## Cambio de preferencias durante un pase
+
+La prueba `--rally` activa el movimiento reducido con el segundo pase en vuelo. Antes del ajuste se agotaba la espera de 2500 ms para Devolver porque se detenía el reloj sin procesar la recepción. Ahora, con el lienzo visible, se resuelve el lanzamiento hasta el primer contacto o la caducidad, con un límite de 721 pasos internos. Al volver al movimiento normal se puede completar la tercera devolución. La misma prueba pasó en ambas vistas de Chromium, incluida la recuperación en etapa juvenil.
+
+La repetición de Luciérnaga tras añadir el cuaderno de dúos completó las ocho rondas. El p95 fue de 18,5 ms en PC y 18,1 ms en móvil emulado. Las capturas de esta carpeta corresponden a esa repetición. Para la próxima revisión en hardware real, alternar la preferencia del sistema en mitad de un pase y comprobar que se conserva el foco al volver a la página.

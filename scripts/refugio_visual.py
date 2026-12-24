@@ -165,6 +165,10 @@ def run(browser,origin,args,mobile):
             p.get_by_role('button',name='En vuelo').wait_for()
             p.keyboard.press('Enter')
             assert f'Devoluciones · {turn}' in p.locator('.rf-tip').inner_text()
+            if turn==2:
+                p.emulate_media(reduced_motion='reduce')
+                p.get_by_role('button',name='Devolver').wait_for(timeout=2500)
+                p.emulate_media(reduced_motion='no-preference')
         p.get_by_text('¡Dúo perfecto!',exact=False).wait_for(timeout=15000)
         assert tool.evaluate('b=>b===document.activeElement')
         assert len(posts)==1 and not errors, (posts,errors)

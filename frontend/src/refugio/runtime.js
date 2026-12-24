@@ -117,10 +117,22 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     if (world.tick % 12 < count || (world.toy && world.tick - world.toy.trickAt < count)) publish()
     if (!reduced.matches && loaded) frame = requestAnimationFrame(run)
   }
+  // En modo reducido se resuelve solo el lanzamiento pendiente, sin
+  // programar cuadros ni consumir la siguiente devolución del jugador.
+  function settleThrow() {
+    const toy = world.toy
+    if (!toy || toy.guided || world.grabbed || toy.hits > toy.lastReturnedHit) return
+    for (let i = 0; i <= 720 && world.toy && toy.hits === toy.lastReturnedHit; i++) step(world)
+  }
   function sync() {
     cancelAnimationFrame(frame)
     advance(null)
     if (!visible || document.hidden) cancel()
+    else if (active && loaded && reduced.matches) {
+      if (game) progress()
+      else settleThrow()
+      publish()
+    }
     paint()
     if (active && loaded && visible && !document.hidden && !reduced.matches)
       frame = requestAnimationFrame(run)
@@ -163,12 +175,10 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     }
     const ok = interact(world, action, x, y, type)
     if (ok && reduced.matches && ['release', 'cancel', 'toy', 'return'].includes(action)) {
-      const play = action === 'toy' || action === 'return'
-      const hits = world.toy?.hits
-      const limit = play ? 720 : 60
-      for (let i = 0; i < limit; i++) {
-        step(world)
-        if (play && (!world.toy || world.toy.hits > hits)) break
+      if (action === 'toy' || action === 'return') settleThrow()
+      else {
+        for (let i = 0; i < 60; i++) step(world)
+        settleThrow()
       }
     }
     publish()
