@@ -45,6 +45,58 @@ export function Portrait({ pet }) {
   )
 }
 
+function Notebook({ status, pet }) {
+  const zone =
+    pet.atlas === 7
+      ? { head: 'la copa', back: 'las hojas', belly: 'la base' }
+      : { head: 'la parte superior', back: 'el centro', belly: 'la parte inferior' }
+  const spot = zone[status.favoriteSpot]
+  return (
+    <details className="rf-notebook">
+      <summary>
+        <Icon name="leaf" size={17} />
+        Cuaderno de {pet.nombre || pet.especie}
+      </summary>
+      <dl>
+        <dt>Carácter</dt>
+        <dd>
+          {status.temperament}. {status.signature}.
+        </dd>
+        <dt>Caricias</dt>
+        <dd>
+          {spot
+            ? 'Le gusta especialmente que le acaricies en ' + spot + '.'
+            : 'Prueba a pasar la mano por distintas zonas.'}
+        </dd>
+        <dt>Juguetes</dt>
+        <dd>
+          {status.favorite &&
+            'Prefiere ' +
+              { ball: 'la pelota', feather: 'la pluma', bubble: 'la burbuja' }[status.favorite] +
+              '. '}
+          {status.lastToy && status.streak >= 2
+            ? 'Últimos juegos seguidos con ' +
+              toys[status.lastToy].toLowerCase() +
+              ': ' +
+              status.streak +
+              '.'
+            : 'Sus gustos cambian al jugar contigo.'}
+        </dd>
+        <dt>El claro</dt>
+        <dd>
+          {status.gardens
+            ? 'Habéis completado ' +
+              status.gardens +
+              (status.gardens === 1 ? ' paseo.' : ' paseos.') +
+              ' Las flores quedan en vuestro rincón.'
+            : 'Guía la luciérnaga por tres flores y el claro guardará el recuerdo.'}
+        </dd>
+      </dl>
+      <small>Recuerdos de este navegador. No afectan a los cuidados ni a los puntos.</small>
+    </details>
+  )
+}
+
 function Meter({ icon, title, value }) {
   return (
     <label>
@@ -118,6 +170,12 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     if (!e.isPrimary || e.button !== 0 || gesture.current || failed) return
     if (mode === 'care' && (blocked || pet.cuidada_hoy)) return
     const at = locate(e)
+    if (status.game) {
+      gesture.current = { id: e.pointerId, mode: 'guide' }
+      e.currentTarget.setPointerCapture(e.pointerId)
+      runtime.current?.guide(at.x, at.y)
+      return
+    }
     if (mode === 'move' && runtime.current?.onToy(at.x, at.y) && runtime.current.send('return')) return
     if (mode === 'move' && !at.hit) return
     if (mode === 'move' && !runtime.current?.send('grab', at.x, at.y)) return
@@ -129,6 +187,11 @@ export default function Habitat({ pet, onCare, blocked, event }) {
   function move(e) {
     const g = gesture.current
     if (!g || g.id !== e.pointerId) return
+    if (g.mode === 'guide') {
+      const at = locate(e)
+      runtime.current?.guide(at.x, at.y)
+      return
+    }
     if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > 5) g.moved = true
     if (!g.moved) return
     const at = locate(e)
@@ -198,6 +261,12 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     const delta = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[key]
     if (!rt || (!delta && ![' ', 'Enter', 'Escape'].includes(key))) return
     e.preventDefault()
+    if (status.game) {
+      if (key === 'Escape') rt.leaveGarden()
+      else if (delta) rt.guide(...delta, true)
+      else rt.guide()
+      return
+    }
     if (!delta) {
       rt.send(key === 'Escape' ? 'cancel' : 'release')
       return
@@ -217,7 +286,9 @@ export default function Habitat({ pet, onCare, blocked, event }) {
           onBlur={() => runtime.current?.send('cancel')}
           tabIndex={0}
           aria-label={
-            (pet.nombre || pet.especie || 'Huevo') + '. Mover con flechas y soltar con espacio.'
+            status.game
+              ? 'Luciérnaga. Usa las flechas para volar, espacio para avanzar y Escape para salir.'
+              : (pet.nombre || pet.especie || 'Huevo') + '. Mover con flechas y soltar con espacio.'
           }
           className={tool === 'move' ? 'rf-grab' : 'rf-hand'}
         />
@@ -240,81 +311,126 @@ export default function Habitat({ pet, onCare, blocked, event }) {
           </div>
         )}
       </div>
-      <div className="rf-tools">
-        <button
-          className="rf-primary"
-          disabled={disabled}
-          data-tool="care"
-          {...handlers}
-          onClick={(e) => click(e, onCare)}
-        >
-          <Icon name={pet.cuidada_hoy ? 'check' : egg ? 'sun' : 'food'} />
-          {pet.cuidada_hoy ? 'Cuidado hoy' : egg ? 'Incubar' : 'Alimentar'}
-        </button>
-        <button
-          disabled={failed}
-          aria-pressed={tool === 'pet'}
-          data-tool="pet"
-          {...handlers}
-          onClick={(e) =>
-            click(e, () => {
-              setTool('pet')
-              runtime.current?.send('pet')
-              hint('Desliza la mano sobre tu compañero para acariciarlo.')
-            })
-          }
-        >
-          <Icon name="hand" />
-          Acariciar
-        </button>
-        <button disabled={failed} aria-pressed={tool === 'move'} onClick={reposition}>
-          <Icon name="move" />
-          Mover
-        </button>
-        {!egg && (
-          <button
-            disabled={failed}
-            data-tool="toy"
-            {...handlers}
-            onClick={(e) =>
-              click(e, () => {
-                if (status.canReturn) runtime.current?.send('return')
-                else runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, toy)
-                hint('Toca el juguete o pulsa Devolver para mantener el juego.')
-              })
-            }
-          >
-            <Icon name={toy} />
-            {status.canReturn ? 'Devolver' : 'Jugar'}
-          </button>
-        )}
-      </div>
-      <p className="rf-tip">
-        {status.returns > 0 && <b>Devoluciones · {status.returns} · </b>}
-        {tip ||
-          (egg
-            ? 'Dale calor una vez al día. Puedes mover el huevo con suavidad.'
-            : 'Arrastra la comida hasta tu compañero o pulsa el botón. Toma su cuerpo para moverlo.')}
-      </p>
-      {!egg && (
-        <div className="rf-toys">
-          {Object.entries(toys).map(([id, label]) => (
+      {status.game && !failed ? (
+        <section className="rf-garden" aria-label="Paseo de luz">
+          <p role="status">
+            <b>{status.game.count} / 3</b>{' '}
+            {status.game.count === 3
+              ? '¡El claro floreció!'
+              : status.game.pollen
+                ? 'Lleva el polen hasta tu compañero.'
+                : 'Toca la flor dorada o guía la luciérnaga hasta ella.'}
+          </p>
+          <div>
             <button
-              key={id}
-              aria-pressed={id === toy}
-              onClick={() => {
-                setToy(id)
-                runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, id)
-                hint(label + ' en juego. Toca el juguete o pulsa Devolver tras el contacto.')
-              }}
-              disabled={failed}
+              className="rf-primary"
+              onClick={() =>
+                status.game.count === 3 ? runtime.current.startGarden() : runtime.current.guide()
+              }
             >
-              <Icon name={id} size={17} />
-              {label}
-              {status.favorite === id && <span aria-label="favorito">♥</span>}
+              <Icon name="star" />
+              {status.game.count === 3
+                ? 'Otra ronda'
+                : status.game.pollen
+                  ? 'Llevar a mi compañero'
+                  : 'Ir a la flor'}
             </button>
-          ))}
-        </div>
+            <button onClick={() => runtime.current.leaveGarden()}>Salir del juego</button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <div className="rf-tools">
+            <button
+              className="rf-primary"
+              disabled={disabled}
+              data-tool="care"
+              {...handlers}
+              onClick={(e) => click(e, onCare)}
+            >
+              <Icon name={pet.cuidada_hoy ? 'check' : egg ? 'sun' : 'food'} />
+              {pet.cuidada_hoy ? 'Cuidado hoy' : egg ? 'Incubar' : 'Alimentar'}
+            </button>
+            <button
+              disabled={failed}
+              aria-pressed={tool === 'pet'}
+              data-tool="pet"
+              {...handlers}
+              onClick={(e) =>
+                click(e, () => {
+                  setTool('pet')
+                  runtime.current?.send('pet')
+                  hint('Desliza la mano sobre tu compañero para acariciarlo.')
+                })
+              }
+            >
+              <Icon name="hand" />
+              Acariciar
+            </button>
+            <button disabled={failed} aria-pressed={tool === 'move'} onClick={reposition}>
+              <Icon name="move" />
+              Mover
+            </button>
+            {!egg && (
+              <button
+                disabled={failed}
+                data-tool="toy"
+                {...handlers}
+                onClick={(e) =>
+                  click(e, () => {
+                    if (status.canReturn) runtime.current?.send('return')
+                    else
+                      runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, toy)
+                    hint('Toca el juguete o pulsa Devolver para mantener el juego.')
+                  })
+                }
+              >
+                <Icon name={toy} />
+                {status.canReturn ? 'Devolver' : 'Jugar'}
+              </button>
+            )}
+          </div>
+          <p className="rf-tip">
+            {status.returns > 0 && <b>Devoluciones · {status.returns} · </b>}
+            {tip ||
+              (egg
+                ? 'Dale calor una vez al día. Puedes mover el huevo con suavidad.'
+                : pet.cuidada_hoy
+                  ? 'Ya recibió su cuidado. Prueba la luciérnaga o lanza su juguete favorito.'
+                  : 'Arrastra la comida hasta tu compañero o pulsa el botón. Toma su cuerpo para moverlo.')}
+          </p>
+          {!egg && (
+            <div className="rf-toys">
+              {Object.entries(toys).map(([id, label]) => (
+                <button
+                  key={id}
+                  aria-pressed={id === toy}
+                  onClick={() => {
+                    setToy(id)
+                    runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, id)
+                    hint(label + ' en juego. Toca el juguete o pulsa Devolver tras el contacto.')
+                  }}
+                  disabled={failed}
+                >
+                  <Icon name={id} size={17} />
+                  {label}
+                  {status.favorite === id && <span aria-label="favorito">♥</span>}
+                </button>
+              ))}
+              <button
+                className="rf-firefly"
+                disabled={failed || !status.loaded}
+                onClick={() => {
+                  hint('')
+                  runtime.current?.startGarden()
+                }}
+              >
+                <Icon name="star" size={17} />
+                Luciérnaga
+              </button>
+            </div>
+          )}
+        </>
       )}
       <div className="rf-meters">
         <Meter icon="bolt" title="Energía" value={status.energy} />
@@ -322,10 +438,18 @@ export default function Habitat({ pet, onCare, blocked, event }) {
         <Meter icon="heart" title="Vínculo" value={status.affection} />
       </div>
       {!egg && (
-        <div className="rf-observe">
-          <b>{status.signature}</b> · {status.pets || 0} {status.pets === 1 ? 'caricia' : 'caricias'} ·{' '}
-          {status.plays || 0} {status.plays === 1 ? 'juego' : 'juegos'} en este dispositivo
-        </div>
+        <>
+          <div className="rf-observe">
+            <b>
+              {status.favoriteTouch
+                ? '¡Encontraste su caricia favorita!'
+                : status.observation || status.signature}
+            </b>{' '}
+            · {status.pets || 0} {status.pets === 1 ? 'caricia' : 'caricias'} · {status.plays || 0}{' '}
+            {status.plays === 1 ? 'juego' : 'juegos'} en este dispositivo
+          </div>
+          {status.loaded && <Notebook pet={pet} status={status} />}
+        </>
       )}
       <div hidden className="rf-ghost" ref={ghost}>
         <Icon name="hand" size={35} />

@@ -76,31 +76,52 @@ export function expressionAtEyes(ctx, stage, atlas, pose, flip) {
   for (const [x, y, a, b] of eyes) {
     ctx.save()
     ctx.translate(x, y)
-    const close = pose.action === 'pet' ? Math.max(pose.blink, 0.95) : pose.blink
-    if (close > 0.12) {
-      ctx.globalAlpha *= close
+    const happy = pose.action === 'pet'
+    const close = happy || pose.action === 'sleep' ? 1 : pose.blink
+    const [dx, dy] = pose.look
+    // Brillos viajeros sobre la propia pupila. El contorno y la textura permanecen.
+    const gx = dx * flip * a * 0.39
+    const gy = dy * b * 0.36
+    const radius = Math.max(0.88, Math.min(a, b) * (pose.attention ? 0.31 : 0.24))
+    ctx.beginPath()
+    ctx.arc(gx - a * 0.17, gy - b * 0.24, radius, 0, Math.PI * 2)
+    ctx.fillStyle = '#fffdeb'
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(gx + a * 0.22, gy + b * 0.13, radius * 0.45, 0, Math.PI * 2)
+    ctx.fillStyle = '#bffbff'
+    ctx.fill()
+    if (close > 0.02) {
       ctx.beginPath()
-      ctx.ellipse(0, 0, a * 1.14, b * 1.15, 0, 0, 2 * Math.PI)
-      ctx.fillStyle = atlas === 3 ? '#4b3f4a' : atlas === 6 ? '#98aab6' : '#c9976b'
-      ctx.fill()
+      ctx.ellipse(0, 0, a * 1.12, b * 1.12, 0, 0, 2 * Math.PI)
+      ctx.clip()
+      const shade = [
+        '#d67b51',
+        '#e6c69d',
+        '#aa804e',
+        '#4b3f4a',
+        '#deb477',
+        '#b0ba69',
+        '#98aab6',
+        null,
+        '#91a88e',
+      ][atlas]
+      const slit = (1 - close) * b * 1.16
+      ctx.fillStyle = shade
+      ctx.fillRect(-2 * a, -2 * b, 4 * a, 2 * b - slit)
+      ctx.fillRect(-2 * a, slit, 4 * a, 2 * b)
       ctx.beginPath()
-      ctx.moveTo(-a, 0)
-      ctx.quadraticCurveTo(0, b * (pose.action === 'pet' ? -1 : 1), a, 0)
-      ctx.strokeStyle = '#372322'
-      ctx.lineWidth = 1.6
+      ctx.moveTo(-a, -slit)
+      ctx.quadraticCurveTo(0, -slit + b * (happy ? -0.94 : 0.65), a, -slit)
+      ctx.strokeStyle = atlas === 3 ? '#f4d7ff' : '#35252c'
+      ctx.lineWidth = Math.max(1.35, a * 0.19)
       ctx.stroke()
-    } else {
-      const [dx, dy] = pose.look
-      ctx.beginPath()
-      ctx.arc(
-        (dx * flip * 0.4 - 0.16) * a,
-        (dy * 0.42 - 0.23) * b,
-        Math.max(1, Math.min(a, b) * 0.23),
-        0,
-        2 * Math.PI,
-      )
-      ctx.fillStyle = '#fffcead9'
-      ctx.fill()
+      if (happy && atlas !== 3) {
+        ctx.beginPath()
+        ctx.ellipse(a * 0.5, b * 0.53, a * 0.59, b * 0.22, 0, 0, Math.PI * 2)
+        ctx.fillStyle = '#f98f8399'
+        ctx.fill()
+      }
     }
     ctx.restore()
   }

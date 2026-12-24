@@ -1,3 +1,4 @@
+import { flourish, affection } from './flourish.js'
 import { poseOf } from './art.js'
 
 const tau = Math.PI * 2
@@ -90,14 +91,27 @@ function biome(c, w, t) {
 
 function expression(c, w, pose, reduced) {
   const p = w.reaction
-  const symbol = { sleepy: 'zZ', happy: '♥', shy: '…', curious: '?', surprised: '!', playful: '♪' }[
-    w.mood
-  ]
-  const x = Math.min(944, Math.max(56, pose.x + pose.radius * 0.77))
+  const symbol = {
+    sleepy: 'zZ',
+    happy: '♥',
+    shy: '…',
+    curious: '?',
+    surprised: '!',
+    playful: '♪',
+  }[w.mood]
+  // La luciérnaga, la comida y la mirada quedan libres delante del rostro.
+  const behind = pose.x > 810 ? -1 : pose.x < 190 ? 1 : -pose.facing
+  const x = Math.min(944, Math.max(56, pose.x + behind * pose.radius * 0.77))
   const y = Math.max(50, pose.y - pose.radius - 16)
-  if (symbol) {
+  // Reservar el gesto de cariño para los corazones que brotan al contacto.
+  const touching = !reduced && pose.action === 'pet' && w.tick - w.lastPet < 54
+  if (symbol && !touching) {
     c.save()
-    c.translate(x, y)
+    const side = x < pose.x ? 1 : -1
+    c.translate(x, y - (reduced ? 0 : Math.sin(pose.ticks / 13) * 3))
+    ellipse(c, 19 * side, 37, 7, 6, '#ffefd1')
+    ellipse(c, 31 * side, 48, 4, 4, '#ffefd1')
+    ellipse(c, 0, 4, 39, 36, '#523e2944')
     ellipse(c, 0, 0, 38, 35, '#ffefd1')
     c.fillStyle = '#402838'
     if (w.mood === 'happy') c.fillStyle = '#bb3850'
@@ -106,7 +120,7 @@ function expression(c, w, pose, reduced) {
     c.fillText(symbol, 0, 13)
     c.restore()
   }
-  if (!reduced && p > 0.04) {
+  if (!reduced && p > 0.04 && !['pet', 'play', 'eat', 'warm'].includes(w.action)) {
     for (let i = 0; i < 9; i++) {
       const a = (i * tau) / 9,
         d = pose.radius * (1.02 + (1 - p) * 0.6)
@@ -162,10 +176,12 @@ export function drawScene(canvas, c, actor, w, reduced, drag, reveal) {
     ellipse(c, w.x, w.y, 300, 300, light)
     c.globalAlpha = Math.min(1, k * 2)
   }
+  flourish(c, w, pose)
   actor.draw(c, pose)
   c.globalAlpha = 1
   if (!reduced && (!reveal || w.tick >= 112)) offering(c, w, pose)
-  if (w.toy) toy(c, w.toy)
+  if (w.toy && !w.toy.guided) toy(c, w.toy)
+  affection(c, w, pose)
   expression(c, w, pose, reduced)
   if (reveal && w.tick < 112 && !reduced) {
     const k = w.tick / 112

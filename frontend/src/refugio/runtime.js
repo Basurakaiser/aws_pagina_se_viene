@@ -1,3 +1,5 @@
+import { simulationClock } from './clock'
+import { garden, guide, steer, paintGarden, paintKeepsake } from './firefly'
 import { createWorld, step, interact, snapshotMemory } from './engine'
 import { rasterActor } from './art'
 import { drawScene } from './paint'
@@ -12,31 +14,58 @@ function recall(key) {
 
 export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterActor) {
   const key = pet.memoria_id && 'refugio.1.' + pet.memoria_id
-  const world = createWorld({ atlas: pet.atlas, stage: pet.etapa, seed: Date.now(), memory: recall(key) })
+  const previousMemory = recall(key)
+  const world = createWorld({
+    atlas: pet.atlas,
+    stage: pet.etapa,
+    seed: Date.now(),
+    memory: previousMemory,
+  })
+  let gardens =
+    world.atlas !== null &&
+    previousMemory?.species === world.profile.id &&
+    Number.isSafeInteger(previousMemory.gardens)
+      ? Math.min(999999, Math.max(0, previousMemory.gardens))
+      : 0
   const actor = actorFactory(world)
   const ctx = canvas.getContext('2d')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let active = true,
     visible = false,
     loaded = false,
-    frame = 0,
-    previous = null,
-    debt = 0
+    frame = 0
+  const advance = simulationClock()
   let memory = '',
     drag = null,
     lastState = '',
     lastPetTime = -Infinity
+  let game = null
+  function progress() {
+    if (!game) return
+    const result = guide(game, world, reduced.matches)
+    if (result === 'deliver') {
+      world.reaction = 1
+      if (game.count === 3) {
+        gardens = Math.min(999999, gardens + 1)
+        world.toy = null
+        world.until = world.tick + 45
+        world.mood = 'happy'
+        world.observation = 'Contempla las flores que habéis abierto'
+      }
+    }
+    if (result) publish()
+  }
   function publish() {
     if (!active) return
-    const next = JSON.stringify(snapshotMemory(world))
+    const next = JSON.stringify({ ...snapshotMemory(world), gardens })
     if (key && memory !== next) {
       try {
         const saved = recall(key)
         if (world.atlas !== null || !saved || saved.species === 'huevo') {
           const record = JSON.parse(next)
           if (saved?.version === record.version) {
-            for (const k of ['feeds', 'plays', 'pets'])
-              record[k] = Math.max(record[k], Number(saved[k]) || 0)
+            for (const k of ['feeds', 'plays', 'pets', 'gardens', 'fireflies'])
+              record[k] = Math.min(999999, Math.max(record[k] || 0, Number(saved[k]) || 0))
             for (const k of Object.keys(record.preferences))
               record.preferences[k] = Math.max(record.preferences[k], Number(saved.preferences?.[k]) || 0)
           }
@@ -57,9 +86,18 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       pets: world.memory.pets,
       plays: world.memory.plays,
       signature: world.profile.signature,
+      temperament: world.profile.temperament,
+      gardens,
+      favoriteSpot: world.memory.favoriteSpot,
+      favoriteTouch: world.action === 'pet' && world.favoriteTouch,
+      greeting: world.greeting,
+      lastToy: world.memory.lastToy,
+      streak: world.memory.streak,
+      observation: world.observation,
+      game: game && { count: game.count, pollen: game.pollen },
       loaded,
       returns: world.toy?.returns,
-      canReturn: world.toy && world.toy.hits > world.toy.returns,
+      canReturn: world.toy && !world.toy.guided && world.toy.hits > world.toy.returns,
     }
     const label = JSON.stringify(state)
     if (label !== lastState) {
@@ -71,6 +109,8 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     if (!active || !loaded || !visible || document.hidden) return
     try {
       drawScene(canvas, ctx, actor, world, reduced.matches, drag, reveal)
+      if (game) paintGarden(ctx, game, world, reduced.matches)
+      else paintKeepsake(ctx, world, gardens, reduced.matches)
     } catch {
       loaded = false
       fail()
@@ -79,23 +119,18 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
   function run(time) {
     frame = 0
     if (!active || !loaded || !visible || document.hidden) return
-    debt += previous === null ? 0 : Math.min(100, time - previous)
-    previous = time
-    let count = 0
-    while (debt >= 1000 / 60 && count < 5) {
+    const count = advance(time)
+    for (let i = 0; i < count; i++) {
+      progress()
       step(world)
-      debt -= 1000 / 60
-      count++
     }
-    if (count === 5) debt %= 1000 / 60
     if (count || time === 0) paint()
     if (world.tick % 12 < count) publish()
     if (!reduced.matches && loaded) frame = requestAnimationFrame(run)
   }
   function sync() {
     cancelAnimationFrame(frame)
-    previous = null
-    debt = 0
+    advance(null)
     if (!visible || document.hidden) cancel()
     paint()
     if (active && loaded && visible && !document.hidden && !reduced.matches)
@@ -153,6 +188,45 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
   }
   return {
     send,
+    startGarden() {
+      if (world.atlas === null || !loaded) return
+      interact(world, 'cancel')
+      const next = garden(world, game ? game.round + 1 : 0)
+      if (!interact(world, 'toy', next.x, next.y, 'bubble')) return
+      game = next
+      world.toy.guided = true
+      // En modo reducido no hay reloj continuo. Resolver la anticipación
+      // antes del primer gesto permite que la entrega se reconozca al tocar.
+      if (reduced.matches) {
+        for (let i = 0; i < 140 && world.action !== 'play'; i++) step(world)
+      }
+      publish()
+      paint()
+    },
+    leaveGarden() {
+      if (!game) return
+      game = null
+      world.toy = null
+      world.observation = 'Observa el claro'
+      world.mood = 'calm'
+      world.until = world.tick + 1
+      publish()
+      paint()
+    },
+    guide(x, y, relative = false) {
+      if (!game || game.count === 3) return
+      if (relative) steer(game, game.tx + x, game.ty + y)
+      else if (x === undefined) {
+        if (game.pollen) steer(game, world.x, world.y, true)
+        else steer(game, ...game.flowers[game.count])
+      } else steer(game, x, y, game.pollen && Math.hypot(x - world.x, y - world.y) < world.radius)
+      if (reduced.matches) {
+        progress()
+        step(world)
+        publish()
+        paint()
+      }
+    },
     drag(next) {
       drag = next
       paint()

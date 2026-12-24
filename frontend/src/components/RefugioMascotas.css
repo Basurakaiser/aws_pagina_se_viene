@@ -618,3 +618,63 @@
     margin: auto;
   }
 }
+.rf .rf-firefly {
+  color: #fff4ad;
+  border-color: #dfc4718c;
+  background: linear-gradient(120deg, #4d4824, #234338);
+}
+.rf-garden {
+  text-align: center;
+  padding: 8px 0;
+}
+.rf-garden b {
+  color: var(--gold);
+  margin-right: 8px;
+}
+.rf-garden div {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.rf-garden button {
+  flex: 1;
+  max-width: 260px;
+}
+@media (max-width: 560px) {
+  .rf .rf-toys {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.rf-notebook {
+  margin-top: 12px;
+  border-radius: 14px;
+  background: #193530;
+}
+.rf-notebook summary {
+  overflow-wrap: anywhere;
+  color: var(--gold);
+}
+.rf-notebook summary::after {
+  content: '+';
+  margin-left: auto;
+}
+.rf-notebook[open] summary::after {
+  content: '−';
+}
+.rf-notebook dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  margin: 0;
+  font-size: 14px;
+}
+.rf-notebook dd {
+  margin: 0;
+  color: var(--soft);
+}
+.rf-notebook small {
+  display: block;
+  padding: 0 14px 16px;
+}

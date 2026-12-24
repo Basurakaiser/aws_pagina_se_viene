@@ -1,0 +1,161 @@
+// Efectos en coordenadas de escena. No dependen de la implementación del actor.
+const tau = Math.PI * 2
+function mote(c, x, y, r, color) {
+  c.fillStyle = color
+  c.beginPath()
+  c.arc(x, y, r, 0, tau)
+  c.fill()
+}
+
+function leaf(c, r, color) {
+  c.fillStyle = color
+  c.beginPath()
+  c.moveTo(-r, 0)
+  c.quadraticCurveTo(0, -r, r, 0)
+  c.quadraticCurveTo(0, r * 0.85, -r, 0)
+  c.fill()
+  c.beginPath()
+  c.moveTo(-r * 0.7, 0)
+  c.lineTo(r * 0.78, 0)
+  c.strokeStyle = '#fff3ab'
+  c.lineWidth = 1.4
+  c.stroke()
+}
+
+function mark(c, index, r, at) {
+  const a = at * tau
+  c.lineWidth = 2.8
+  switch (index) {
+    case 0: // Celdas de ámbar
+      c.beginPath()
+      for (let i = 0; i < 6; i++) c.lineTo(Math.cos((i * tau) / 6) * r, Math.sin((i * tau) / 6) * r)
+      c.closePath()
+      c.strokeStyle = '#ffe376'
+      c.stroke()
+      mote(c, 0, 0, r * 0.32, '#fff4a6')
+      break
+    case 1: // Esporas con filamento
+      c.strokeStyle = '#ffe5ac'
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.quadraticCurveTo(-r * 0.8, r, r * 0.15, r * 1.6)
+      c.stroke()
+      mote(c, 0, 0, r * 0.85, '#feaf83')
+      mote(c, -r * 0.22, -r * 0.23, r * 0.36, '#fff9da')
+      break
+    case 2: // Arena y fragmentos de roca
+      c.rotate(a)
+      c.fillStyle = '#ffd09c'
+      c.beginPath()
+      c.moveTo(-r, 0)
+      c.lineTo(-r * 0.1, -r * 0.6)
+      c.lineTo(r, -r * 0.2)
+      c.lineTo(0, r * 0.7)
+      c.fill()
+      mote(c, 0, r * 1.45, 2, '#fff2ad')
+      break
+    case 3: // Lunas de hollín
+      mote(c, 0, 0, r, '#493858')
+      mote(c, r * 0.25, -r * 0.25, r * 0.53, '#ddb7ff')
+      mote(c, r * 0.36, -r * 0.35, r * 0.27, '#fff6da')
+      break
+    case 4: // Escamas iridiscentes
+      c.rotate(a * 0.45)
+      c.beginPath()
+      c.moveTo(-r, 0)
+      c.lineTo(0, -r * 1.35)
+      c.lineTo(r, 0)
+      c.quadraticCurveTo(0, r * 1.65, -r, 0)
+      c.fillStyle = at < 0.45 ? '#99efd0' : '#ffe095'
+      c.fill()
+      break
+    case 5:
+      c.rotate(a)
+      leaf(c, 1.35 * r, '#a8dc60')
+      break
+    case 6: // Estela de carrera
+      c.strokeStyle = '#c8f8ff'
+      c.beginPath()
+      c.moveTo(-r * 2, r * 0.35)
+      c.quadraticCurveTo(0, -r * 0.5, r, 0)
+      c.stroke()
+      mote(c, r, 0, 2, '#fff')
+      break
+    case 7: // Flores de cinco pétalos
+      c.rotate(a)
+      for (let i = 0; i < 5; i++) {
+        c.rotate(tau / 5)
+        mote(c, 0, r * 0.78, r * 0.52, '#ff9ea4')
+      }
+      mote(c, 0, 0, r * 0.5, '#ffe896')
+      break
+    case 8:
+      c.strokeStyle = '#abfaff'
+      c.beginPath()
+      c.arc(0, 0, r, 0, tau)
+      c.stroke()
+      mote(c, -r * 0.31, -r * 0.4, r * 0.27, '#fff')
+      break
+    default:
+      mote(c, 0, 0, r * 0.72, '#ffd671')
+      mote(c, 0, 0, r * 0.32, '#fffbd9')
+  }
+}
+
+export function flourish(c, w, pose) {
+  if (pose.still || w.grabbed) return
+  const chance = w.action === 'special' || w.action === 'play'
+  const joy = ['eat', 'pet', 'warm'].includes(w.action)
+  if (!chance && !joy) return
+  const elapsed = pose.action === 'pet' ? w.tick - w.lastPet : pose.ticks
+  const side = pose.facing
+  const r = pose.radius
+  const drift = w.atlas === 6 || w.atlas === 2
+  const orbit = w.atlas === 3
+  for (let i = 0; i < 6; i++) {
+    const delay = 6 * i
+    if (elapsed <= delay) continue
+    const k = (elapsed - delay) / 65
+    if (!chance && k >= 1) continue
+    const f = k % 1
+    const ease = Math.sin(f * Math.PI)
+    const angle = (orbit ? f * tau : Math.sin(i * 7.5) * 0.3) + (i * tau) / 6
+    let x = pose.x + Math.cos(angle) * r * (0.79 + 0.57 * f)
+    let y = pose.y + Math.sin(angle) * r * (0.82 + 0.28 * f) - f * (orbit ? 0 : 75)
+    if (drift && !joy) {
+      x = pose.x - side * (r * 0.37 + 170 * f)
+      y = pose.y + (w.atlas === 2 ? r * 0.77 : 65 * Math.sin(i * 3.8)) - 35 * f
+    }
+    c.save()
+    c.translate(x, y)
+    c.globalAlpha *= ease * 0.92
+    mark(c, w.atlas, 5 + ease * (i % 2 ? 8 : 5), f)
+    c.restore()
+  }
+}
+
+// Respuesta táctil ligada al último contacto, no al centro de la pantalla.
+export function affection(c, w, pose) {
+  if (pose.still || pose.action !== 'pet') return
+  const x = Math.max(pose.x - pose.radius, Math.min(pose.x + pose.radius, w.returnX ?? pose.x))
+  for (let i = 0; i < 3; i++) {
+    const k = (w.tick - w.lastPet - 8 * i) / 48
+    if (k <= 0 || k >= 1) continue
+    c.save()
+    c.globalAlpha = Math.sin(k * Math.PI)
+    c.translate(x + (i - 1) * 40 * k, pose.y - pose.radius * (0.3 + 0.8 * k))
+    c.rotate((i - 1) * 0.22)
+    const s = (i === 1 ? 1 : 0.7) * Math.sin(Math.PI * k) ** 0.5
+    c.scale(s, s)
+    c.beginPath()
+    c.moveTo(0, 16)
+    c.bezierCurveTo(-30, -4, -11, -23, 0, -10)
+    c.bezierCurveTo(11, -23, 30, -4, 0, 16)
+    c.fillStyle = '#f16c79'
+    c.fill()
+    c.strokeStyle = '#fff2cc'
+    c.lineWidth = 2.6
+    c.stroke()
+    c.restore()
+  }
+}
