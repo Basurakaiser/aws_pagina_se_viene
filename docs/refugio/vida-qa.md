@@ -118,3 +118,15 @@ Se comparó el motor de 6ac126c con la variante de frenado progresivo. Con cada 
 El impacto es un parámetro visual sin daño ni efecto económico. Las partículas desaparecen en 54 pasos como máximo, se omiten con movimiento reducido y no se dibujan para el huevo. Soltar a ras de suelo sin velocidad termina la caída en el primer paso. El resultado de un nuevo agarre descarta la estela anterior.
 
 Con `cd frontend && node --test tests/landing.test.mjs` se comprueban las 27 combinaciones de especie y etapa, el reinicio del agarre, la identidad de los nueve nidos y la conservación de memoria. Desde la raíz, `python -I scripts/refugio_visual.py --landings /tmp/aterrizajes` levanta cada cría con cuatro pulsaciones de flecha, suelta con espacio y captura la recuperación. [Escritorio](vida/aterrizajes-pc.jpg) · [Móvil emulado](vida/aterrizajes-mobile.jpg). La captura depende del instante de dibujo. Las comparaciones numéricas se realizan en el motor con paso fijo.
+
+## Señal de luz
+
+Con Mover seleccionado, toca una zona libre del claro para llamar a la criatura. Con el foco en el lienzo, Mayús y una flecha lateral colocan la señal a la izquierda o a la derecha. Una segunda señal sustituye a la primera. Deslizar el puntero más de diez píxeles o cancelar el contacto no activa la llamada. Durante Luciérnaga, las flechas y los toques siguen guiando la luz del paseo.
+
+El compañero mira antes de acercarse. Su cautela y confianza modulan la pausa. La posición vertical guía su mirada y la horizontal marca un destino alcanzable, limitado por el radio de su cuerpo. Se reutilizan la aceleración y el frenado de cada especie. La planta responde con las hojas y las criaturas con poca energía miran desde donde están. La señal respeta el sueño, la comida, los juguetes, las caídas y el agarre. Los huevos quedan fuera de la interacción.
+
+La señal es efímera y se dibuja en el escenario, fuera del actor. No crea un segundo reloj, no modifica los contadores de memoria y no envía peticiones. Con movimiento reducido se resuelve en pasos internos acotados y se dibuja el resultado estático. No hay puntos ni objetos por responder.
+
+- `cd frontend && node --test tests/signal.test.mjs` comprueba 648 recorridos con 12 semillas, dos extremos, tres etapas y nueve especies. El máximo fue de 402 pasos hasta responder. También se prueban los cambios de dirección, el descanso y la interrupción por otros gestos.
+- `python -I scripts/refugio_visual.py --signal --captures` verifica la aproximación de Funjiggo, el regreso con teclado y movimiento reducido, y la respuesta de la planta. Solo se admite la petición de cuidado necesaria para preparar la eclosión simulada.
+- [Escritorio](vida/senal-pc.png) · [Móvil emulado](vida/senal-movil.png). Queda probar la comodidad del gesto y la legibilidad de la luz sobre fondos brillantes en pantallas físicas.

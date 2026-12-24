@@ -212,6 +212,7 @@ export function createWorld({ atlas, stage, seed = 1, memory } = {}) {
     curiosity: species.curiosity,
     affection: bond(history),
     toy: null,
+    signal: null,
     wish: null,
     nextWish: history.plays ? 0 : 480,
     wishUntil: 0,
@@ -309,6 +310,7 @@ function begin(w, action, mood, ticks, targetX = w.x, targetY = w.y) {
     w.wish = null
     w.nextWish = Math.max(w.nextWish, w.tick + 900)
   }
+  w.signal = null
   w.greeting = false
   if (action !== 'pet') w.favoriteTouch = false
   w.action = action
@@ -342,7 +344,7 @@ function moveHeld(w, x, y) {
 // La propuesta acompaña la actividad espontánea sin reservar el turno
 // ni consumir la secuencia aleatoria que gobierna el movimiento.
 function considerPlay(w) {
-  if (w.atlas === null) return
+  if (w.atlas === null || w.signal) return
   if (!w.wish && (w.tick < w.nextWish || w.unanswered >= 2)) return
   if (w.toy || w.grabbed || w.energy < 0.4 || w.action === 'sleep' || (w.wish && w.tick >= w.wishUntil)) {
     w.wish = null
@@ -410,6 +412,19 @@ export function interact(w, action, x = w.x, y = w.y, type) {
   x = clamp(finite(x, w.x), 0, 1000)
   y = clamp(finite(y, w.y), 0, 600)
   switch (action) {
+    case 'signal': {
+      if (w.atlas === null || w.toy || w.grabbed || ['fall', 'eat', 'sleep'].includes(w.action)) return false
+      const cautious = w.profile.caution * (1 - 0.5 * w.trust)
+      const pause = Math.round(15 + 46 * cautious)
+      const goal = clamp(x, w.radius, 1000 - w.radius)
+      w.wish = null
+      w.nextWish = w.tick + 1200
+      w.returnAt = 0
+      begin(w, 'look', 'curious', pause, x, y)
+      w.signal = { x, y, goal, start: w.tick, phase: 'notice' }
+      w.observation = cautious > 0.6 ? 'Examina la luz con cautela' : 'Ha visto tu señal'
+      break
+    }
     case 'return': {
       const t = w.toy
       if (!t || t.guided || !t.hits || w.grabbed || t.lastReturnedHit >= t.hits) return false
@@ -507,7 +522,30 @@ export function interact(w, action, x = w.x, y = w.y, type) {
   return true
 }
 
+function followSignal(w) {
+  const signal = w.signal
+  const distance = Math.abs(w.x - signal.goal)
+  const rooted = w.profile.style === 'root'
+  const tired = w.energy < 0.32
+  if (signal.phase === 'notice' && !rooted && !tired && distance > 32) {
+    const duration = Math.min(720, 120 + Math.ceil(120 * distance / w.profile.speed))
+    begin(w, 'walk', 'curious', duration, signal.goal, signal.y)
+    w.signal = { ...signal, phase: 'follow' }
+    w.observation = 'Se acerca a la luz'
+  } else if (signal.phase !== 'answer') {
+    begin(w, 'look', 'happy', 95, signal.x, signal.y)
+    w.signal = { ...signal, phase: 'answer', answered: w.tick }
+    w.reaction = 1
+    w.observation = rooted ? 'Inclina las hojas hacia tu señal'
+      : tired ? 'Te mira desde su rincón mientras descansa'
+      : distance > 40 ? 'Sigue tu señal con la mirada' : '¡Encontró la luz!'
+  } else {
+    begin(w, 'idle', 'calm', 75)
+  }
+}
+
 function decide(w) {
+  if (w.signal) return followSignal(w)
   const { style, curiosity } = w.profile
   if (w.energy < 0.22 || (w.action === 'sleep' && w.energy < 0.73)) {
     begin(w, 'sleep', 'sleepy', 120)
@@ -828,6 +866,7 @@ export function step(w) {
     w.vx *= 0.83
     w.vy *= 0.83
   } else {
+    if (w.signal?.phase === 'follow' && Math.abs(w.x - w.signal.goal) < 25) followSignal(w)
     if (w.tick >= w.until) decide(w)
     w.phaseProgress = clamp((w.tick - w.since) / (w.until - w.since))
     w.gazeX = w.targetX

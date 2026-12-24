@@ -187,7 +187,10 @@ export default function Habitat({ pet, onCare, blocked, event }) {
       return
     }
     if (mode === 'move' && runtime.current?.onToy(at.x, at.y) && runtime.current.send('return')) return
-    if (mode === 'move' && !at.hit) return
+    if (mode === 'move' && !at.hit) {
+      if (egg) return
+      mode = 'signal'
+    }
     if (mode === 'move' && !runtime.current?.send('grab', at.x, at.y)) return
     gesture.current = { id: e.pointerId, mode, toy, startX: e.clientX, startY: e.clientY, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -197,6 +200,10 @@ export default function Habitat({ pet, onCare, blocked, event }) {
   function move(e) {
     const g = gesture.current
     if (!g || g.id !== e.pointerId) return
+    if (g.mode === 'signal') {
+      if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > 10) g.moved = true
+      return
+    }
     if (g.mode === 'guide') {
       const at = locate(e)
       runtime.current?.guide(at.x, at.y)
@@ -226,6 +233,11 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     const rt = runtime.current
     ghost.current.hidden = true
     rt?.drag(null)
+    if (g.mode === 'signal') {
+      if (!aborted && !g.moved && Math.hypot(e.clientX - g.startX, e.clientY - g.startY) <= 10)
+        signal(at.x, at.y)
+      return
+    }
     if (g.mode === 'move') rt?.send(aborted ? 'cancel' : 'release')
     if (aborted) {
       e.currentTarget.dataset.dragged = 'yes'
@@ -261,9 +273,21 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     if (!e.detail || !e.currentTarget.dataset.dragged) action()
     delete e.currentTarget.dataset.dragged
   }
+  function signal(x, y) {
+    const ok = runtime.current?.send('signal', x, y)
+    hint(
+      ok
+        ? 'Toca otro punto del claro para cambiar la señal.'
+        : 'Espera a que termine lo que está haciendo.',
+    )
+  }
   function reposition() {
     setTool('move')
-    hint('Arrastra a tu compañero. También puedes usar las flechas y soltar con espacio.')
+    hint(
+      egg
+        ? 'Usa las flechas y suelta con espacio.'
+        : 'Toca el claro para llamar a tu compañero o usa Mayús y las flechas laterales.',
+    )
     canvas.current.focus({ preventScroll: true })
   }
   function keyboard(e) {
@@ -276,6 +300,10 @@ export default function Habitat({ pet, onCare, blocked, event }) {
       if (key === 'Escape') rt.leaveGarden()
       else if (delta) rt.guide(...delta, true)
       else rt.guide()
+      return
+    }
+    if (!egg && e.shiftKey && delta?.[0]) {
+      signal(delta[0] < 0 ? 180 : 820, 300)
       return
     }
     if (!delta) {
@@ -300,7 +328,9 @@ export default function Habitat({ pet, onCare, blocked, event }) {
           aria-label={
             status.game
               ? 'Luciérnaga. Usa las flechas para volar, espacio para avanzar y Escape para salir.'
-              : (pet.nombre || pet.especie || 'Huevo') + '. Mover con flechas y soltar con espacio.'
+              : (pet.nombre || pet.especie || 'Huevo') +
+                '. Mover con flechas y soltar con espacio.' +
+                (egg ? '' : ' Mayús y flecha lateral para llamar.')
           }
           className={tool === 'move' ? 'rf-grab' : 'rf-hand'}
         />
@@ -418,7 +448,7 @@ export default function Habitat({ pet, onCare, blocked, event }) {
                   (egg
                     ? 'Dale calor una vez al día. Puedes mover el huevo con suavidad.'
                     : pet.cuidada_hoy
-                      ? 'Ya recibió su cuidado. Prueba la luciérnaga o lanza su juguete favorito.'
+                      ? 'Ya recibió su cuidado. Toca un lugar libre del claro para llamarlo.'
                       : 'Arrastra la comida hasta tu compañero o pulsa el botón. Toma su cuerpo para moverlo.')}
           </p>
           {!egg && (

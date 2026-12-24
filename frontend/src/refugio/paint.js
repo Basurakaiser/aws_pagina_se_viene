@@ -156,6 +156,30 @@ function offering(c, w, pose) {
   }
 }
 
+function signalLight(c, w, still) {
+  const { x, y, start, answered } = w.signal
+  const age = still ? 0 : w.tick - start
+  const pulse = 0.5 + 0.5 * Math.cos(age / 12)
+  const progress = answered === undefined || still ? 0 : (w.tick - answered) / 95
+  c.save()
+  c.globalAlpha *= 1 - progress
+  const glow = c.createRadialGradient(x, y, 0, x, y, 66)
+  glow.addColorStop(0, '#fff9adcf')
+  glow.addColorStop(1, '#ffc55300')
+  ellipse(c, x, y, 66, 66, glow)
+  ellipse(c, x, y, 26 + pulse * 9, 26 + pulse * 9, '#ffedaccc', true)
+  spark(c, x, y, 15 + pulse * 6)
+  if (answered !== undefined) {
+    const distance = Math.hypot(w.x - x, w.y - y)
+    for (let i = 0; i < 8; i++) {
+      const t = (i + (age % 32) / 32) / 8
+      if (t * distance < w.radius) continue
+      spark(c, w.x + (x - w.x) * t, w.y + (y - w.y) * t - 65 * Math.sin(Math.PI * t), 6)
+    }
+  }
+  c.restore()
+}
+
 export function drawScene(canvas, c, actor, w, reduced, drag, reveal) {
   c.setTransform(canvas.width / 1000, 0, 0, canvas.height / 600, 0, 0)
   c.clearRect(0, 0, 1000, 600)
@@ -181,6 +205,7 @@ export function drawScene(canvas, c, actor, w, reduced, drag, reveal) {
   }
   flourish(c, w, pose)
   const celebrating = w.action === 'play' && seal(c, w, reduced)
+  if (w.signal) signalLight(c, w, reduced)
   actor.draw(c, pose)
   c.globalAlpha = 1
   if (!reduced && (!reveal || w.tick >= 112)) offering(c, w, pose)

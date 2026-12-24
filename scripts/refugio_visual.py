@@ -135,7 +135,7 @@ def run(browser,origin,args,mobile):
             p.mouse.move(*end,steps=8)
             p.mouse.up()
     def snap(tag):
-        if args.captures and not (args.rally or args.stroke or args.landings):
+        if args.captures and not (args.rally or args.stroke or args.signal or args.landings):
             p.screenshot(path=ART/(tag+('-movil' if mobile else '-pc')+'.jpg'),quality=90)
     def loaded():
         p.wait_for_function('point && samples.length>1')
@@ -154,6 +154,32 @@ def run(browser,origin,args,mobile):
     data['mascota']=pet('cria',1,13)
     p.reload()
     loaded()
+    if args.signal:
+        canvas=p.locator('canvas')
+        canvas.evaluate("c=>c.scrollIntoView({block:'center'})")
+        box=canvas.bounding_box()
+        x=box['x']+box['width']*.85
+        y=box['y']+box['height']*.37
+        if mobile: p.touchscreen.tap(x,y)
+        else: p.mouse.click(x,y)
+        p.get_by_text('Se acerca a la luz',exact=False).wait_for()
+        if args.captures:
+            p.screenshot(path=ROOT/'docs/refugio/vida'/('senal-movil.png' if mobile else 'senal-pc.png'))
+        p.get_by_text('¡Encontró la luz!',exact=False).wait_for()
+        assert p.evaluate('point[0]')>box['x']+box['width']*.74
+        p.emulate_media(reduced_motion='reduce')
+        canvas.press('Shift+ArrowLeft')
+        p.wait_for_function('point[0]<'+str(box['x']+box['width']*.3))
+        data['mascota']=pet('cria',7,4)
+        p.emulate_media(reduced_motion='no-preference')
+        p.reload()
+        loaded()
+        canvas.press('Shift+ArrowRight')
+        p.get_by_text('Inclina las hojas hacia tu señal',exact=False).wait_for()
+        assert not errors and len(posts)==1, (errors,posts)
+        print('Señal, teclado, movimiento reducido y raíz',mobile,flush=True)
+        ctx.close()
+        return
     if args.landings:
         args.landings.mkdir(parents=True,exist_ok=True)
         for ix in range(9):
@@ -378,6 +404,7 @@ def run(browser,origin,args,mobile):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--captures',action='store_true')
+    parser.add_argument('--signal',action='store_true')
     parser.add_argument('--landings',type=Path)
     parser.add_argument('--stroke',action='store_true')
     parser.add_argument('--rally',action='store_true')

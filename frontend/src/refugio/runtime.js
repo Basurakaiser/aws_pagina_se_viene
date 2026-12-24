@@ -125,12 +125,18 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     if (!toy || toy.guided || world.grabbed || toy.hits > toy.lastReturnedHit) return
     for (let i = 0; i <= 720 && world.toy && toy.hits === toy.lastReturnedHit; i++) step(world)
   }
+  function settleSignal() {
+    for (let i = 0; i < 800 && world.signal && world.signal.phase !== 'answer'; i++) step(world)
+    // Volver a mostrar el lienzo no debe adelantar una respuesta ya resuelta.
+    while (world.signal?.phase === 'answer' && world.tick - world.signal.answered < 12) step(world)
+  }
   function sync() {
     cancelAnimationFrame(frame)
     advance(null)
     if (!visible || document.hidden) cancel()
     else if (active && loaded && reduced.matches) {
       if (game) progress()
+      else if (world.signal) settleSignal()
       else settleThrow()
       publish()
     }
@@ -175,8 +181,13 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       lastPetTime = performance.now()
     }
     // Sin reloj continuo no hay una velocidad temporal fiable al soltar.
+    if (reduced.matches && action === 'signal' && world.action === 'eat') {
+      // La comida ya se confirmó. El modo estático no acaba por sí solo el gesto.
+      for (let i = 0; i < 110 && world.action === 'eat'; i++) step(world)
+    }
     const input = reduced.matches && action === 'release' ? 'cancel' : action
     const ok = interact(world, input, x, y, type)
+    if (ok && reduced.matches && action === 'signal') settleSignal()
     if (ok && reduced.matches && ['release', 'cancel', 'toy', 'return'].includes(action)) {
       if (action === 'toy' || action === 'return') settleThrow()
       else {
