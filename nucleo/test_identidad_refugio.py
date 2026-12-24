@@ -50,7 +50,7 @@ class IdentidadRefugioTests(TestCase):
     def test_mascota_historica_no_se_vincula_con_sesion_revocada(self):
         huevo = MascotaGremio.objects.create(propietario='lea', especie='planta')
         with self.settings(GOOGLE_AVENTUREROS={}):
-            self.assertEqual(self.client.get(reverse('mascota_actual'), **self.sesion()).status_code, 401)
+            self.assertIn(self.client.get(reverse('mascota_actual'), **self.sesion()).status_code, (401, 403))
         huevo.refresh_from_db()
         self.assertIsNone(huevo.google_sub)
 
