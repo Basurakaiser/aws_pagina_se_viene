@@ -1,3 +1,4 @@
+import { completedWalks, remember } from './memory'
 import { simulationClock } from './clock'
 import { garden, guide, steer, paintGarden, paintKeepsake } from './firefly'
 import { createWorld, step, interact, snapshotMemory } from './engine'
@@ -21,12 +22,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     seed: Date.now(),
     memory: previousMemory,
   })
-  let gardens =
-    world.atlas !== null &&
-    previousMemory?.species === world.profile.id &&
-    Number.isSafeInteger(previousMemory.gardens)
-      ? Math.min(999999, Math.max(0, previousMemory.gardens))
-      : 0
+  let gardens = completedWalks(previousMemory, world.profile.id)
   const actor = actorFactory(world)
   const ctx = canvas.getContext('2d')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -60,17 +56,8 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     const next = JSON.stringify({ ...snapshotMemory(world), gardens })
     if (key && memory !== next) {
       try {
-        const saved = recall(key)
-        if (world.atlas !== null || !saved || saved.species === 'huevo') {
-          const record = JSON.parse(next)
-          if (saved?.version === record.version) {
-            for (const k of ['feeds', 'plays', 'pets', 'gardens', 'fireflies'])
-              record[k] = Math.min(999999, Math.max(record[k] || 0, Number(saved[k]) || 0))
-            for (const k of Object.keys(record.preferences))
-              record.preferences[k] = Math.max(record.preferences[k], Number(saved.preferences?.[k]) || 0)
-          }
-          localStorage.setItem(key, JSON.stringify(record))
-        }
+        const record = remember(recall(key), JSON.parse(next))
+        if (record) localStorage.setItem(key, JSON.stringify(record))
       } catch {
         /* almacenamiento opcional */
       }
@@ -191,7 +178,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     startGarden() {
       if (world.atlas === null || !loaded) return
       interact(world, 'cancel')
-      const next = garden(world, game ? game.round + 1 : 0)
+      const next = garden(world, game ? game.round + 1 : gardens)
       if (!interact(world, 'toy', next.x, next.y, 'bubble')) return
       game = next
       world.toy.guided = true

@@ -22,4 +22,25 @@ La prueba valida la interfaz ante una respuesta simulada de premio. La economía
 
 Se parte de la etiqueta refugio-v0.1 en 945416c. El cuarto paseo se completa con movimiento reducido tras volver a abrir el [cuaderno](vida/memoria-movil.png). Los recuerdos son locales al navegador. El servidor conserva sus reglas y datos. Véase también la [dirección visual](arte02.md).
 
-Pasaron las 26 pruebas de `cd frontend && node --test tests/*.mjs`. Antes del ajuste de reloj, bajo carga simultánea, el p95 entre dibujos fue de 43,4 ms en PC y 43,8 ms en móvil emulado. Se superaron los presupuestos de 20 y 40 ms. El reloj nuevo corrige el redondeo de tiempos en la simulación sintética. Queda repetir la medición en navegador con el reloj nuevo, verificar la integración con `python -I scripts/refugio_integracion.py` y confirmar la matriz larga con `cd frontend && REFUGIO_LONG=1 node --test tests/*.mjs` antes de considerar esta rama candidata.
+## Segunda verificación
+
+Pasaron 28 pruebas de frontend mediante `cd frontend && node --test tests/*.mjs` y 51 de Django con `/workspace/quests-env/bin/python -I scripts/refugio_qa.py` desde la raíz. La integración con `python -I scripts/refugio_integracion.py` verificó consentimiento bilateral, intercambio, tres cuidados, eclosión, atlas, buzón y economía sobre SQLite temporal. ESLint del refugio está limpio. El análisis global conserva los 3468 errores y 2 avisos de la candidata, sin cambios en archivo, línea, columna, regla, severidad o mensaje.
+
+| Intervalos entre dibujos en Chromium | PC | Móvil emulado |
+|---|---:|---:|
+| p95 previo con carga simultánea | 43,4 ms | 43,8 ms |
+| p95 al repetir con el reloj nuevo | 17,7 ms | 17,7 ms |
+| Muestras en la repetición | 574 | 698 |
+| Presupuesto de referencia | 20 ms | 40 ms |
+
+La medición intercepta drawImage en el lienzo durante tres paseos. Incluye capturas y entradas automatizadas, mide llamadas de dibujo y no garantiza presentación física. La carga de CPU cambió entre pasadas. Para aislar el redondeo, tests/clock.test.mjs reproduce un minuto de marcas a décimas de milisegundo. A 60 Hz el acumulador anterior dio 2399 intervalos con cero o dos pasos y el corregido dio cero. A 30, 60, 90, 120 y 144 Hz se conservan los 3600 pasos por minuto.
+
+## Memoria y reanudación
+
+El cuaderno conserva por mascota la zona de caricia, ritmo, juguetes, racha y paseos. Tras tres elecciones seguidas puede cambiar de favorito sin perder el histórico. La siguiente visita retoma el índice de paseo completado. Un paseo incompleto empieza otra vez en su primera flor. Las 1080 rutas de prueba cubren 9 especies, 3 etapas, 2 modos de movimiento y 20 semillas. El máximo observado fue de 41 pasos por tramo. La luz recorre hasta 12 unidades por paso en vez de saltar 890 en el ensayo de extremo a extremo.
+
+El módulo memory.js protege las escrituras de pestañas antiguas. Al eclosionar solo hereda caricias y cuidados del huevo. Los máximos de juegos y preferencias se combinan únicamente dentro de la misma especie. Los contadores simultáneos locales pueden subestimar dos gestos coincidentes. Los recuerdos se pierden al borrar el almacenamiento del navegador. Ninguno participa en el calendario o los puntos de Django.
+
+Antes de publicar conviene repetir en Safari iOS y Chrome Android físicos, comprobar latencia de entrada con 100 gestos por plataforma y validar el adaptador con recursos reales de DragonBones cuando estén disponibles.
+
+Se repitieron los gestos y el desmontaje en ambas vistas con `python -I scripts/refugio_visual.py --sheet /tmp/vis3`. La [lámina de 27 poses](vida/especies.jpg) agrupa, de arriba abajo, crías, juveniles y adultos en bloques de tres filas.

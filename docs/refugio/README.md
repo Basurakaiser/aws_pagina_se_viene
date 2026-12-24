@@ -1,3 +1,5 @@
+> **Desarrollo 0.2** · [Juego, memoria y mediciones](vida-qa.md) · [Especies y expresiones](arte02.md)
+
 > **Versión vigente** · [Candidata 0.1 y pruebas](candidata-0.1.md) · [AWS, respaldo y recuperación](aws-0.1.md). El resto de este documento corresponde a la preproducción.
 
 # Operación Refugio · Fase 0
