@@ -135,7 +135,7 @@ def run(browser,origin,args,mobile):
             p.mouse.move(*end,steps=8)
             p.mouse.up()
     def snap(tag):
-        if args.captures and not (args.rally or args.stroke or args.corner or args.signal or args.landings):
+        if args.captures and not (args.rally or args.stroke or args.corner or args.tabs or args.signal or args.landings):
             p.screenshot(path=ART/(tag+('-movil' if mobile else '-pc')+'.jpg'),quality=90)
     def loaded():
         p.wait_for_function('point && samples.length>1')
@@ -154,6 +154,70 @@ def run(browser,origin,args,mobile):
     data['mascota']=pet('cria',1,13)
     p.reload()
     loaded()
+    if args.tabs:
+        other=ctx.new_page()
+        other.on('pageerror',lambda e:errors.append(str(e)))
+        other.goto(origin)
+        other.wait_for_function('point && samples.length>1')
+        pages=[p,other]
+        key='refugio.1.'+data['mascota']['memoria_id']
+        for page in pages:
+            page.emulate_media(reduced_motion='reduce')
+        # Retener el bloqueo mientras ambas páginas registran el primer gesto.
+        p.evaluate("""key=>{
+          window.gateReady=false
+          navigator.locks.request(key,()=>new Promise(done=>{
+            window.releaseGate=done
+            window.gateReady=true
+          }))
+        }""",key)
+        p.wait_for_function('gateReady')
+        for page in pages:
+            page.locator('[data-tool=pet]').click()
+        for page in pages:
+            page.locator('.rf-toys button').first.click()
+            page.get_by_role('button',name='Devolver').wait_for()
+            assert '1 juego' in page.locator('.rf-observe').inner_text()
+        p.evaluate('releaseGate()')
+        p.evaluate('key=>navigator.locks.request(key,()=>{})',key)
+        p.wait_for_function('key=>JSON.parse(localStorage.getItem(key)).plays===2',arg=key,timeout=3000)
+        record=p.evaluate('key=>JSON.parse(localStorage.getItem(key))',key)
+        assert record['pets']==2,record
+        assert record['plays']==record['preferences']['ball']==record['streak']==2,record
+        for page in pages:
+            page.get_by_text('2 caricias',exact=False).wait_for(timeout=4000)
+            page.locator('.rf-notebook summary').click()
+            page.get_by_text('Recuerda tus caricias en el centro del claro.',exact=True).wait_for(timeout=4000)
+        other.reload()
+        other.get_by_text('2 caricias',exact=False).wait_for(timeout=4000)
+        assert not errors and len(posts)==1,(errors,posts)
+        other.get_by_text('2 juegos',exact=False).wait_for(timeout=4000)
+        # Dos ráfagas concurrentes de lanzamientos, cada una desde su propia pestaña.
+        for page in pages:
+            page.evaluate("""()=>{
+              const ball=document.querySelector('.rf-toys button')
+              for(let i=0;i<10;i++) ball.click()
+            }""")
+        for page in pages:
+            page.get_by_text('22 juegos',exact=False).wait_for(timeout=7000)
+        record=p.evaluate('key=>JSON.parse(localStorage.getItem(key))',key)
+        assert record['plays']==record['preferences']['ball']==record['streak']==22,record
+        # El navegador puede impedir guardar recuerdos o no admitir Web Locks.
+        other.add_init_script("Object.defineProperty(navigator, 'locks', {value:undefined})")
+        other.reload()
+        other.locator('[data-tool=pet]').click()
+        p.get_by_text('3 caricias',exact=False).wait_for(timeout=4000)
+        other.add_init_script("const storeItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('refugio.1.'))throw new DOMException('quota','QuotaExceededError');return storeItem.call(this,k,v)}")
+        other.reload()
+        other.locator('[data-tool=pet]').click()
+        other.get_by_text('4 caricias',exact=False).wait_for(timeout=4000)
+        other.locator('.rf-notebook summary').click()
+        other.get_by_text('No se pudieron guardar los recuerdos nuevos',exact=False).wait_for(timeout=4000)
+        assert p.evaluate('key=>JSON.parse(localStorage.getItem(key)).pets',key)==3
+        assert not errors and len(posts)==1,(errors,posts)
+        print('Dos pestañas, caricias, juegos, recarga, rincón y cuota',mobile,flush=True)
+        ctx.close()
+        return
     if args.corner:
         canvas=p.locator('canvas')
         canvas.press('Shift+ArrowRight')
@@ -428,6 +492,7 @@ def run(browser,origin,args,mobile):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--captures',action='store_true')
+    parser.add_argument('--tabs',action='store_true')
     parser.add_argument('--corner',action='store_true')
     parser.add_argument('--signal',action='store_true')
     parser.add_argument('--landings',type=Path)

@@ -34,3 +34,39 @@ export function remember(saved, next) {
   }
   return result
 }
+
+// Aplicar solamente los cambios de esta visita sobre la última escritura.
+// Los cuidados son ecos del servidor y se siguen combinando por máximo.
+export function mergeVisit(saved, base, next) {
+  const result = remember(saved, next)
+  if (!result || saved?.version !== next.version || saved.species !== next.species) return result
+  function total(previous, local, current) {
+    const delta = Math.max(0, count(local) - count(previous))
+    return Math.min(999999, Math.max(count(local), count(current) + delta))
+  }
+  result.pets = total(base.pets, next.pets, saved.pets)
+  if (next.species === 'huevo') return result
+  for (const key of ['plays', 'gardens', 'fireflies'])
+    result[key] = total(base[key], next[key], saved[key])
+  const keys = Object.keys(next.preferences)
+  for (const key of keys)
+    result.preferences[key] = total(base.preferences[key], next.preferences[key], saved.preferences?.[key])
+
+  // Una pestaña abierta antes de otra caricia no conoce la zona anterior.
+  const corner = [230, 500, 770].includes(saved.corner) ? saved.corner : null
+  const last = [230, 500, 770].includes(saved.lastCorner) ? saved.lastCorner : null
+  const touched = next.pets > base.pets
+  result.lastCorner = touched ? next.lastCorner : last ?? next.lastCorner
+  result.corner = touched && next.lastCorner === last ? last : corner ?? next.corner
+  const played = keys.find((key) => next.preferences[key] > base.preferences[key])
+  if (played) {
+    result.lastToy = played
+    result.streak = Math.min(999999, 1 + (saved.lastToy === played ? count(saved.streak) : 0))
+  } else if (keys.includes(saved.lastToy)) {
+    result.lastToy = saved.lastToy
+    result.streak = count(saved.streak)
+  }
+  if (['head', 'back', 'belly'].includes(saved.favoriteSpot)) result.favoriteSpot = saved.favoriteSpot
+  if (Number.isFinite(saved.paceBias)) result.paceBias = saved.paceBias
+  return result
+}

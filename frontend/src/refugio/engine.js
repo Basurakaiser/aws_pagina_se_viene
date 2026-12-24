@@ -159,6 +159,18 @@ function readMemory(source, species) {
   }
 }
 
+export function refreshMemory(w, saved) {
+  if (saved?.version !== 1 || saved.species !== w.profile.id) return false
+  const memory = readMemory(saved, w.profile)
+  if (memory.corner && memory.corner !== w.memory.corner) {
+    w.home = memory.corner
+    w.nextVisit = w.tick + 900
+  }
+  w.memory = memory
+  w.affection = bond(memory)
+  return true
+}
+
 export function snapshotMemory(w) {
   return readMemory(w.memory, w.profile)
 }

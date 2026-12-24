@@ -108,7 +108,12 @@ function Notebook({ status, pet }) {
             : 'Guía la luciérnaga por tres flores y el claro guardará el recuerdo.'}
         </dd>
       </dl>
-      <small>Recuerdos de este navegador. No afectan a los cuidados ni a los puntos.</small>
+      <small>
+        {status.temporary
+          ? 'No se pudieron guardar los recuerdos nuevos. Durarán hasta que cierres el refugio.'
+          : 'Recuerdos de este navegador.'}{' '}
+        No afectan a los cuidados ni a los puntos.
+      </small>
     </details>
   )
 }

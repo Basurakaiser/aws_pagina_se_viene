@@ -142,3 +142,18 @@ La memoria local de la versión 1 añade corner y lastCorner. Solo se admiten la
 - `cd frontend && node --test tests/corner.test.mjs` cubre 81 combinaciones de ubicación, etapa y especie. Una segunda simulación de 21 visitas por especie, tres minutos activos por visita, completó 2 041 200 pasos, 386 inicios de regreso y 331 despertares. Se cambió de zona en la visita 11. Se comprobaron los límites físicos, dos caricias por visita y cero alimentaciones.
 - `python -I scripts/refugio_visual.py --corner --captures` enseña el rincón derecho a una cría, recarga con el mismo identificador en etapa juvenil y comprueba el cuaderno y la posición tras el regreso. Se verificó una sola solicitud de cuidado para la eclosión simulada.
 - [Escritorio](vida/rincon-pc.png) · [Móvil emulado](vida/rincon-movil.png). Se repitieron los gestos y el cierre en Chromium. Sigue pendiente probar la interacción con jugadores y teléfonos físicos.
+
+## Visitas simultáneas en un navegador
+
+Esta revisión actualiza las limitaciones de concurrencia descritas en los ensayos anteriores. Para repetir el caso ejecutar `python -I scripts/refugio_visual.py --tabs` en un origen local. La prueba usa dos páginas del mismo contexto de Chromium y un identificador de mascota sintético. Retiene el bloqueo de escritura hasta que ambas páginas han interactuado.
+
+- En 5b06ef7 la combinación por máximos guardó una sola caricia de dos. El rincón no se aprendió.
+- La primera variante sumó las diferencias con Web Locks. Cuando ambas pestañas también lanzaron un juguete se observó un registro con dos caricias y un juego y, en otra ejecución, uno con una caricia y dos juegos.
+- La variante actual usa una transacción de lectura y escritura en IndexedDB por actualización y Web Locks cuando está disponible. Se conserva la clave de localStorage que usa 0.1 para la lectura inicial y la notificación entre pestañas. Una revisión numérica permite preferir el registro transaccional más reciente cuando la copia local está atrasada. El motor integra los recuerdos recibidos sin reiniciar la postura, la partida o el reloj.
+- En PC y móvil emulado se verificaron dos caricias, el rincón central y dos juegos antes de recargar. Dos ráfagas de diez lanzamientos llevaron el total a 22 juegos y 22 usos de pelota. Se comprobó una tercera caricia sin Web Locks. Un fallo de cuota simulado mantuvo la cuarta caricia solo en la visita afectada y mostró el aviso en el cuaderno. No hubo solicitudes adicionales de cuidado.
+
+Los registros antiguos siguen siendo legibles. Las preferencias y juegos se combinan por incremento y los dúos por unión. Los cuidados siguen usando el máximo local y la autoridad del servidor. La memoria recreativa no autoriza acciones ni genera puntos. Las pestañas con un huevo antiguo no reemplazan la memoria de la cría.
+
+### Límites y recuperación
+
+La base local refugio.recuerdos y la clave de localStorage viven en el navegador. No hay sincronización entre dispositivos. Si IndexedDB no está disponible se conserva la escritura local con menor protección ante concurrencia. Las dos tecnologías no comparten una transacción atómica. Un cierre abrupto con escrituras pendientes, la intervención de un cliente antiguo o el borrado manual de una sola copia pueden ocasionar divergencias. Para borrar voluntariamente todos los recuerdos locales hay que cerrar las pestañas del refugio y eliminar ambas copias de esa mascota. Esta operación no forma parte de la actualización. No hay migraciones del servidor para esta revisión.

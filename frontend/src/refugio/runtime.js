@@ -1,7 +1,8 @@
-import { completedWalks, remember } from './memory'
+import { completedWalks } from './memory'
+import { saveVisit } from './notebook'
 import { simulationClock } from './clock'
 import { garden, guide, steer, paintGarden, paintKeepsake } from './firefly'
-import { createWorld, step, interact, snapshotMemory } from './engine'
+import { createWorld, step, interact, snapshotMemory, refreshMemory } from './engine'
 import { rasterActor } from './art'
 import { drawScene } from './paint'
 
@@ -31,7 +32,11 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     loaded = false,
     frame = 0
   const advance = simulationClock()
-  let memory = '',
+  const snapshot = () => JSON.stringify({ ...snapshotMemory(world), gardens })
+  let memory = snapshot(),
+    initial = true,
+    pending = 0,
+    temporary = !key,
     drag = null,
     lastState = '',
     lastPetTime = -Infinity
@@ -51,19 +56,46 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
     }
     if (result) publish()
   }
+  function receive() {
+    if (!active || pending || temporary || snapshot() !== memory) return
+    const saved = recall(key)
+    if (!refreshMemory(world, saved)) return
+    gardens = completedWalks(saved, world.profile.id)
+    memory = snapshot()
+    publish()
+    if (reduced.matches) paint()
+  }
+  function changed(event) {
+    if (event.key === key && event.newValue) receive()
+  }
+  function persist(base, next) {
+    function unavailable() {
+      pending--
+      temporary = true
+      if (active) publish()
+    }
+    pending++
+    function done() {
+      pending--
+      if (!pending) receive()
+    }
+    try {
+      saveVisit(key, JSON.parse(base), JSON.parse(next)).then(done, unavailable)
+    } catch {
+      unavailable()
+    }
+  }
   function publish() {
     if (!active) return
-    const next = JSON.stringify({ ...snapshotMemory(world), gardens })
-    if (key && memory !== next) {
-      try {
-        const record = remember(recall(key), JSON.parse(next))
-        if (record) localStorage.setItem(key, JSON.stringify(record))
-      } catch {
-        /* almacenamiento opcional */
-      }
+    const next = snapshot()
+    if (!temporary && (initial || memory !== next)) {
+      const base = memory
+      initial = false
       memory = next
+      persist(base, next)
     }
     const state = {
+      temporary,
       mood: world.mood,
       action: world.action,
       energy: Math.round(world.energy * 100),
@@ -165,6 +197,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
   view.observe(canvas)
   document.addEventListener('visibilitychange', sync)
   window.addEventListener('blur', cancel)
+  window.addEventListener('storage', changed)
   reduced.addEventListener('change', sync)
   actor.ready
     .then(() => {
@@ -262,6 +295,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       view.disconnect()
       document.removeEventListener('visibilitychange', sync)
       window.removeEventListener('blur', cancel)
+      window.removeEventListener('storage', changed)
       reduced.removeEventListener('change', sync)
       actor.dispose()
     },
