@@ -217,6 +217,10 @@ export function createWorld({ atlas, stage, seed = 1, memory } = {}) {
     wishes: 0,
     unanswered: 0,
     lastPet: -120,
+    strokeLength: 0,
+    handLean: 0,
+    handSpeed: 0,
+    lastStroke: -120,
     returnAt: 0,
     phase: 0,
     intent: 'idle',
@@ -433,6 +437,7 @@ export function interact(w, action, x = w.x, y = w.y, type) {
       w.grabbed = false
       begin(w, 'fall', 'surprised', 45)
       break
+    case 'stroke':
     case 'pet': {
       if (w.grabbed) return false
       // Tres franjas relativas, también válidas para una nube o una planta.
@@ -441,7 +446,16 @@ export function interact(w, action, x = w.x, y = w.y, type) {
       const spot = height < -0.25 ? 'head' : height > 0.25 ? 'belly' : 'back'
       w.unanswered = 0
       w.favoriteTouch = w.atlas !== null && (!Number.isFinite(arguments[3]) || spot === w.memory.favoriteSpot)
-      if (w.tick - w.lastPet >= 75) {
+      // Una sola caricia por gesto. Los movimientos posteriores guían la
+      // postura sin volver a contar el contacto ni reiniciar la animación.
+      const ongoing = action === 'stroke' && w.action === 'pet'
+      if (ongoing) {
+        const distance = Math.hypot(x - w.targetX, y - w.targetY)
+        if (distance < 0.5) return true
+        w.strokeLength = Math.min(4, w.strokeLength + distance / w.radius)
+      } else w.strokeLength = 0
+      w.lastStroke = w.tick
+      if (action === 'pet' && w.tick - w.lastPet >= 75) {
         w.memory.pets = count(w.memory.pets + 1)
         w.affection = bond(w.memory)
         w.comfort = clamp(w.comfort + (w.favoriteTouch ? 0.19 : 0.13))
@@ -452,7 +466,12 @@ export function interact(w, action, x = w.x, y = w.y, type) {
       }
       w.returnAt = w.tick + Math.round(204 - 80 * w.affection)
       w.returnX = x
-      begin(w, 'pet', 'happy', 64, x, y)
+      if (ongoing) {
+        w.until = w.tick + 64
+        w.targetX = x
+        w.targetY = y
+        describe(w)
+      } else begin(w, 'pet', 'happy', 64, x, y)
       if (w.favoriteTouch) w.observation = '¡Encontraste su zona favorita!'
       break
     }
@@ -777,6 +796,14 @@ export function step(w) {
   w.comfort = clamp(w.comfort + ((sleeping ? 0.82 : 0.6) - w.comfort) * 0.0004)
   w.curiosity = clamp(w.curiosity + (active ? -0.033 : 0.021) / HZ)
   considerPlay(w)
+  if (w.action === 'pet' || w.handLean || w.handSpeed) {
+    const fade = w.action === 'pet' ? clamp((w.until - w.tick) / 36) : 0
+    const offset = clamp((w.targetX - w.x) / w.radius, -1, 1)
+    const reach = w.atlas === null ? 0.035 : w.favoriteTouch ? 0.14 : 0.1
+    w.handSpeed = 0.73 * w.handSpeed + 0.055 * (fade * reach * offset - w.handLean)
+    w.handLean += w.handSpeed
+    if (!fade && Math.abs(w.handLean) + Math.abs(w.handSpeed) < 0.0001) w.handLean = w.handSpeed = 0
+  }
   express(w, sleeping, active)
   if (w.tick > w.nextBlink + 6) w.nextBlink = w.tick + 115 + Math.floor(random(w, 'blinkRng') * 190)
   w.blink = sleeping ? 1 : clamp(1 - Math.abs(w.tick - w.nextBlink) / 6)

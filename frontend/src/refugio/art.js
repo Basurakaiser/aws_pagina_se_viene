@@ -82,7 +82,7 @@ export function poseOf(w, reduced) {
   const gesture =
     reduced || w.grabbed
       ? 0
-      : nod + lean + tracking + 0.021 * breath + stride * 0.049 * Math.sin(cycle)
+      : nod + lean + (w.handLean ?? 0) + tracking + 0.021 * breath + stride * 0.049 * Math.sin(cycle)
   const pivot = floor ? 0.71 * r : 0.12 * r
   const bound = stride * 8 * Math.sin(cycle) ** 2 + Math.max(0, w.stretch ?? 0) * 4
   return {

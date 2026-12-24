@@ -227,6 +227,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       }
     },
     drag(next) {
+      if (drag?.mode === next?.mode && drag?.hit === next?.hit) return
       drag = next
       paint()
     },

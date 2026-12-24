@@ -192,7 +192,7 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     gesture.current = { id: e.pointerId, mode, toy, startX: e.clientX, startY: e.clientY, moved: false }
     e.currentTarget.setPointerCapture(e.pointerId)
     hint('')
-    if (mode === 'pet' && at.hit) runtime.current?.send('pet', at.x, at.y)
+    if (mode === 'pet' && at.hit) gesture.current.pet = runtime.current?.send('pet', at.x, at.y)
   }
   function move(e) {
     const g = gesture.current
@@ -211,10 +211,10 @@ export default function Habitat({ pet, onCare, blocked, event }) {
       ghost.current.hidden = false
       ghost.current.style.transform = 'translate(' + (e.clientX - 25) + 'px,' + (e.clientY - 25) + 'px)'
       ghost.current.dataset.mode = g.mode
+      ghost.current.dataset.contact = String(at.hit)
       rt?.drag({ mode: g.mode, hit: at.hit })
       if (g.mode === 'pet' && at.hit) {
-        rt?.send('pet', at.x, at.y)
-        g.pet = true
+        g.pet = rt?.send(g.pet ? 'stroke' : 'pet', at.x, at.y) || g.pet
       }
     }
   }

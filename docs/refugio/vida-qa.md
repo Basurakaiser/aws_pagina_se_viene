@@ -80,3 +80,13 @@ El motor decide sin gastar números de la secuencia de movimiento. La invitació
 En diez minutos simulados con cada adulto y semilla 21, el primer ensayo produjo entre siete y nueve propuestas por criatura. El ajuste limita las invitaciones ignoradas a dos por periodo sin interacción. Se verificó que las nueve especies retomaran la iniciativa tras una caricia. El contador se reinicia en cada visita y no añade datos persistentes.
 
 Repetir con `cd frontend && node --test tests/wish.test.mjs`. Desde la raíz, `python -I scripts/refugio_visual.py --rally --captures` comprueba que el dúo con pelota de la cría inspire una propuesta en la visita juvenil y que Enter la acepte sin solicitudes adicionales de cuidado. Las capturas usan cuentas simuladas. Sigue pendiente contrastar el ritmo de invitaciones con jugadores reales.
+
+## Caricias continuas
+
+Antes se enviaba la acción de caricia entera con cada movimiento del puntero. Una pasada de cuatro segundos podía registrarse cuatro veces y el gesto corporal volvía al primer cuadro. Ahora el primer contacto usa pet y los siguientes usan stroke. La espera de 75 pasos entre caricias independientes sigue vigente. El motor integra la inclinación hacia la mano a 60 Hz, con menor amplitud en el huevo. El cuerpo recupera su postura al soltar. En movimiento reducido la inclinación no se dibuja. El teclado mantiene el acceso directo a la zona favorita.
+
+Al recorrer la distancia de un radio corporal, los corazones acompañan la pasada. Sobre la zona favorita toman un tono dorado. En la primera revisión el disco amarillo de 50 px tapaba parte del rostro en móvil. Durante el contacto se sustituyó por una mano de 26 px con la punta junto al cursor. Se eliminó el anillo al alcanzar la criatura y se evita redibujar la misma guía en cada movimiento.
+
+- [Mano en escritorio](vida/mano-pc.png) · [Mano en móvil emulado](vida/mano-movil.png)
+- Con `cd frontend && node --test tests/stroke.test.mjs` se prueban cuatro cambios de dirección durante 240 pasos en 27 combinaciones de especie y etapa. Se comprueban el contador, la recuperación, el modo reducido y el ruido de un dedo quieto.
+- Con `python -I scripts/refugio_visual.py --stroke --captures` se envían 76 movimientos de ratón o táctiles sobre la cría. En ambas vistas se registró una caricia y ninguna petición adicional de cuidado. Se verificaron las 37 pruebas de frontend, ESLint del refugio y la compilación.

@@ -137,9 +137,11 @@ export function flourish(c, w, pose) {
 // Respuesta táctil ligada al último contacto, no al centro de la pantalla.
 export function affection(c, w, pose) {
   if (pose.still || pose.action !== 'pet') return
+  const flowing = w.strokeLength >= 1 && w.tick - w.lastStroke < 30
   const x = Math.max(pose.x - pose.radius, Math.min(pose.x + pose.radius, w.returnX ?? pose.x))
   for (let i = 0; i < 3; i++) {
-    const k = (w.tick - w.lastPet - 8 * i) / 48
+    const elapsed = w.tick - w.lastPet - 8 * i
+    const k = (flowing ? elapsed % 48 : elapsed) / 48
     if (k <= 0 || k >= 1) continue
     c.save()
     c.globalAlpha = Math.sin(k * Math.PI)
@@ -151,7 +153,7 @@ export function affection(c, w, pose) {
     c.moveTo(0, 16)
     c.bezierCurveTo(-30, -4, -11, -23, 0, -10)
     c.bezierCurveTo(11, -23, 30, -4, 0, 16)
-    c.fillStyle = '#f16c79'
+    c.fillStyle = flowing && w.favoriteTouch ? '#ffb344' : '#f16c79'
     c.fill()
     c.strokeStyle = '#fff2cc'
     c.lineWidth = 2.6

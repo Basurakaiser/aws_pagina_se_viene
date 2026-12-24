@@ -104,7 +104,7 @@ function expression(c, w, pose, reduced) {
   const x = Math.min(944, Math.max(56, pose.x + behind * pose.radius * 0.77))
   const y = Math.max(50, pose.y - pose.radius - 16)
   // Reservar el gesto de cariño para los corazones que brotan al contacto.
-  const touching = !reduced && pose.action === 'pet' && w.tick - w.lastPet < 54
+  const touching = !reduced && pose.action === 'pet' && w.tick - w.lastStroke < 54
   if ((symbol || w.wish) && !touching) {
     c.save()
     const side = x < pose.x ? 1 : -1
@@ -167,7 +167,7 @@ export function drawScene(canvas, c, actor, w, reduced, drag, reveal) {
   ellipse(c, w.x, 507, r * 0.71 * depth, 11 * depth, '#10211285')
   if (w.atlas === 8 || w.impact > 0.05)
     ellipse(c, w.x, 508, r * (1.35 - w.impact * 0.4), 16, '#e9ffcc80', true)
-  if (drag?.mode === 'care' || drag?.mode === 'pet')
+  if (drag?.mode === 'care' || (drag?.mode === 'pet' && !drag.hit))
     ellipse(c, w.x, w.y, r * 1.12, r * 1.12, drag.hit ? '#fff2a9' : '#ffffff70', true)
   if (reveal && !reduced && w.tick < 66) {
     const k = w.tick / 66

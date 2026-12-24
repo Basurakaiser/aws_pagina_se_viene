@@ -684,3 +684,15 @@
   border-color: #ffe3a0;
   box-shadow: inset 0 0 0 1px #ffe3a0, 0 0 12px #f5bf5138;
 }
+
+.rf-ghost[data-mode='pet'][data-contact='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.rf-ghost[data-mode='pet'][data-contact='true'] svg {
+  width: 26px;
+  height: 26px;
+  fill: #ffdf9a;
+  transform: translateY(10px) rotate(-12deg);
+  filter: drop-shadow(0 2px 2px #17221e80);
+}

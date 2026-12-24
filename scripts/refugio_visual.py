@@ -135,7 +135,7 @@ def run(browser,origin,args,mobile):
             p.mouse.move(*end,steps=8)
             p.mouse.up()
     def snap(tag):
-        if args.captures and not args.rally:
+        if args.captures and not (args.rally or args.stroke):
             p.screenshot(path=ART/(tag+('-movil' if mobile else '-pc')+'.jpg'),quality=90)
     def loaded():
         p.wait_for_function('point && samples.length>1')
@@ -154,6 +154,36 @@ def run(browser,origin,args,mobile):
     data['mascota']=pet('cria',1,13)
     p.reload()
     loaded()
+    if args.stroke:
+        p.locator('canvas').evaluate("c=>c.scrollIntoView({block:'center'})")
+        p.wait_for_timeout(150)
+        button=p.locator('[data-tool=pet]')
+        x,y=center(button)
+        if mobile:
+            def touch(kind,x,y):
+                points=[] if kind=='touchEnd' else [dict(x=x,y=y)]
+                dev.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=points))
+            touch('touchStart',x,y)
+        else:
+            p.mouse.move(x,y)
+            p.mouse.down()
+        r=p.locator('canvas').bounding_box()['width']*0.121
+        x,y=p.evaluate('point')
+        for i in range(76):
+            at=x+r*(abs(i%24-12)/10-0.6)
+            if mobile: touch('touchMove',at,y)
+            else: p.mouse.move(at,y)
+            p.wait_for_timeout(20)
+        if args.captures:
+            p.screenshot(path=ROOT/'docs/refugio/vida'/('mano-movil.png' if mobile else 'mano-pc.png'))
+        if mobile: touch('touchEnd',x,y)
+        else: p.mouse.up()
+        p.get_by_text('Disfrutó la caricia.',exact=True).wait_for()
+        assert '· 1 caricia ·' in p.locator('.rf-observe').inner_text()
+        assert len(posts)==1 and not errors, (posts,errors)
+        print('Caricia continua única',mobile,flush=True)
+        ctx.close()
+        return
     if args.rally:
         p.locator('.rf-toys button').first.click()
         tool=p.locator('[data-tool=toy]')
@@ -321,6 +351,7 @@ def run(browser,origin,args,mobile):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--captures',action='store_true')
+    parser.add_argument('--stroke',action='store_true')
     parser.add_argument('--rally',action='store_true')
     parser.add_argument('--input',action='store_true')
     parser.add_argument('--long',action='store_true')
