@@ -4,7 +4,8 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.response import Response
-from .auth_google import obtener_aventurero_autenticado
+from .auth_google import sesion_verificada
+from .mascotas import identidad_compatible
 from .miembros import AVENTUREROS, ROLES_POR_USUARIO
 from .models import Mision, NotificacionGremio
 from .dependencias import desbloqueadas_por
@@ -88,10 +89,14 @@ def notificar_revision(mision):
 
 
 def buzon(request):
-    usuario = obtener_aventurero_autenticado(request)
-    if not usuario:
+    sesion = sesion_verificada(request)
+    if not sesion:
         raise NotAuthenticated('Inicia sesión con Google para continuar.')
-    return NotificacionGremio.objects.filter(destinatario=usuario)
+    usuario, sub = sesion
+    qs = NotificacionGremio.objects.filter(destinatario=usuario)
+    if not identidad_compatible(usuario, sub):
+        qs = qs.exclude(tipo__startswith='mascota_')
+    return qs
 
 
 @api_view(['GET'])

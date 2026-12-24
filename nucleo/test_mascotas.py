@@ -11,7 +11,7 @@ from .models import MascotaGremio, CuidadoMascota, PremioMascota, NotificacionGr
 @override_settings(GOOGLE_AVENTUREROS={f'{u}@example.invalid': u for u in AVENTUREROS})
 class MascotasTests(TestCase):
     def auth(self, usuario='kaiser'):
-        token = signing.dumps({'aventurero': usuario, 'correo': f'{usuario}@example.invalid'}, salt='taberna-login-v1')
+        token = signing.dumps({'sub': f'sintetico-{usuario}', 'aventurero': usuario, 'correo': f'{usuario}@example.invalid'}, salt='taberna-login-v1')
         return {'HTTP_AUTHORIZATION': f'Bearer {token}'}
 
     def post(self, endpoint, datos=None, usuario='kaiser'):
@@ -27,6 +27,7 @@ class MascotasTests(TestCase):
             r = self.post('mascota_adoptar', usuario=usuario)
             self.assertEqual(r.status_code, 201, r.content)
             self.assertIsNone(r.json()['mascota']['especie'])
+            self.assertIsNone(r.json()['mascota']['atlas'])
             self.assertEqual(self.post('mascota_adoptar', usuario=usuario).json()['mascota']['atlas'], r.json()['mascota']['atlas'])
         self.assertEqual(MascotaGremio.objects.count(), len(AVENTUREROS))
         self.assertEqual(MascotaGremio.objects.values('especie').distinct().count(), len(AVENTUREROS))

@@ -39,7 +39,7 @@ def login_google(request):
         return JsonResponse({"error": "No se pudo verificar el inicio de sesión"}, status=401)
 
 
-def obtener_aventurero_autenticado(request):
+def sesion_verificada(request):
     cabecera = request.headers.get("Authorization", "")
     if not cabecera.startswith("Bearer "):
         return None
@@ -48,10 +48,15 @@ def obtener_aventurero_autenticado(request):
         correo = datos.get("correo", "").lower()
         autorizado = {str(k).lower(): str(v).lower() for k, v in settings.GOOGLE_AVENTUREROS.items()}.get(correo)
         if autorizado == datos.get("aventurero") and autorizado in AVENTUREROS:
-            return autorizado
+            return autorizado, datos.get("sub")
     except (signing.BadSignature, signing.SignatureExpired, ValueError, TypeError):
         pass
     return None
+
+def obtener_aventurero_autenticado(request):
+    sesion = sesion_verificada(request)
+    return sesion[0] if sesion else None
+
 
 @require_GET
 def perfil_google(request):

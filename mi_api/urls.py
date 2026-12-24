@@ -24,6 +24,7 @@ urlpatterns = [
     path('api/mascota/', mascotas.mascota_actual, name='mascota_actual'),
     path('api/mascota/adoptar/', mascotas.adoptar, name='mascota_adoptar'),
     path('api/mascota/cuidar/', mascotas.cuidar, name='mascota_cuidar'),
+    path('api/mascota/intercambio/', mascotas.intercambio, name='mascota_intercambio'),
     path('api/mascota/nombre/', mascotas.nombrar, name='mascota_nombre'),
     path('api/kaiser/mascotas/', mascotas.registro_mascotas, name='kaiser_mascotas'),
     path('api/notificaciones/', notificaciones.listar, name='notificaciones'),

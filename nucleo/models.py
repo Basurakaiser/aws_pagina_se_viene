@@ -760,6 +760,8 @@ class MascotaGremio(models.Model):
     especie = models.CharField(max_length=32, unique=True)
     nombre = models.CharField(max_length=32, blank=True, default='')
     fecha_adopcion = models.DateTimeField(auto_now_add=True)
+    # NULL reserva una adopción histórica hasta que se compruebe su titular.
+    google_sub = models.CharField(max_length=255, unique=True, null=True, editable=False)
 
 
 class ControlMascotas(models.Model):
@@ -783,4 +785,26 @@ class PremioMascota(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['mascota', 'fecha'], name='premio_mascota_unico_dia'),
+        ]
+
+
+class IntercambioMascota(models.Model):
+    """La operación de origen y la decisión final sobreviven a los reintentos."""
+    origen = models.ForeignKey(MascotaGremio, on_delete=models.PROTECT, related_name='ofertas')
+    destino = models.ForeignKey(MascotaGremio, on_delete=models.PROTECT, related_name='invitaciones')
+    operacion = models.UUIDField()
+    estado = models.CharField(max_length=12, default='pendiente')
+    creado = models.DateTimeField(auto_now_add=True)
+    resuelto = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['origen', 'operacion'], name='oferta_operacion_unica'),
+            models.CheckConstraint(check=~models.Q(origen=models.F('destino')), name='oferta_entre_distintos'),
+            models.CheckConstraint(
+                check=(models.Q(estado='pendiente', resuelto=None) |
+                       models.Q(estado__in=['aceptado', 'rechazado', 'cancelado', 'caducado'],
+                                resuelto__isnull=False)),
+                name='oferta_estado_valido',
+            ),
         ]

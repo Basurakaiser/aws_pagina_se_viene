@@ -73,11 +73,13 @@ async function request(url, options = {}) {
     }
 
     const respuesta = await fetch(`${BASE_URL}${url}`, {
+        signal: url.includes("mascota") ? AbortSignal.timeout?.(15000) : undefined,
         ...options,
         headers,
         credentials: "same-origin"
     });
 
+    if (sessionStorage.getItem("taberna_token") !== token) throw new Error("La sesión ha cambiado.");
     if (respuesta.status === 401) {
         sessionStorage.removeItem("taberna_token");
 
@@ -98,6 +100,7 @@ async function request(url, options = {}) {
         datos = null;
     }
 
+    if (sessionStorage.getItem("taberna_token") !== token) throw new Error("La sesión ha cambiado.");
     if (!respuesta.ok) {
         const mensaje =
             datos?.error ||
@@ -322,6 +325,7 @@ export const notificacionesApi = {
 
 
 export const mascotasApi = {
+    intercambio: datos => request("/mascota/intercambio/", { method: "POST", body: JSON.stringify(datos) }),
     obtener: () => request("/mascota/"),
     adoptar: () => request("/mascota/adoptar/", { method: "POST", body: "{}" }),
     cuidar: () => request("/mascota/cuidar/", { method: "POST", body: "{}" }),
