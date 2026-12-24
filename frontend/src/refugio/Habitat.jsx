@@ -68,6 +68,14 @@ function Notebook({ status, pet }) {
             ? 'Le gusta especialmente que le acaricies en ' + spot + '.'
             : 'Prueba a pasar la mano por distintas zonas.'}
         </dd>
+        <dt>Su rincón</dt>
+        <dd>
+          {status.corner
+            ? 'Recuerda tus caricias ' +
+              { 230: 'a la izquierda', 500: 'en el centro', 770: 'a la derecha' }[status.corner] +
+              ' del claro.'
+            : 'Acarícialo dos veces seguidas en la misma zona del claro para que la recuerde.'}
+        </dd>
         <dt>Juguetes</dt>
         <dd>
           {status.favorite &&

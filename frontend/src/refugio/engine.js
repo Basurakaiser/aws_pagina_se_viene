@@ -117,6 +117,8 @@ export function spriteFacing(stage, atlas) {
   return [0, 2, 5, 8].includes(atlas) ? -1 : 1
 }
 
+const corners = [230, 500, 770]
+
 function readMemory(source, species) {
   // El nido nunca recibe las preferencias de la especie oculta. Al salir
   // del huevo, solo se trasladan las dos acciones disponibles en el nido.
@@ -147,6 +149,8 @@ function readMemory(source, species) {
     // Ritmo individual, independiente de la especie. El nido es siempre neutro.
     paceBias: species === egg ? 0 : clamp(finite(m.paceBias, 0), -1, 1),
     species: species.id,
+    corner: species !== egg && count(m.pets) >= 2 && corners.includes(m.corner) ? m.corner : null,
+    lastCorner: species !== egg && count(m.pets) && corners.includes(m.lastCorner) ? m.lastCorner : null,
     pets: count(m.pets),
     plays: count(m.plays),
     feeds: count(m.feeds),
@@ -244,7 +248,9 @@ export function createWorld({ atlas, stage, seed = 1, memory } = {}) {
     turnSpeed: 0,
     initiativeSide: 1,
     gait: 1,
-    home: 500,
+    home: history.corner ?? 500,
+    nextVisit: history.corner ? 105 : Infinity,
+    headingHome: false,
     lastSpecial: -720,
   }
   // Mezclar semillas consecutivas antes de elegir la primera dirección.
@@ -311,6 +317,7 @@ function begin(w, action, mood, ticks, targetX = w.x, targetY = w.y) {
     w.nextWish = Math.max(w.nextWish, w.tick + 900)
   }
   w.signal = null
+  w.headingHome = false
   w.greeting = false
   if (action !== 'pet') w.favoriteTouch = false
   w.action = action
@@ -344,7 +351,7 @@ function moveHeld(w, x, y) {
 // La propuesta acompaña la actividad espontánea sin reservar el turno
 // ni consumir la secuencia aleatoria que gobierna el movimiento.
 function considerPlay(w) {
-  if (w.atlas === null || w.signal) return
+  if (w.atlas === null || w.signal || w.headingHome) return
   if (!w.wish && (w.tick < w.nextWish || w.unanswered >= 2)) return
   if (w.toy || w.grabbed || w.energy < 0.4 || w.action === 'sleep' || (w.wish && w.tick >= w.wishUntil)) {
     w.wish = null
@@ -486,7 +493,16 @@ export function interact(w, action, x = w.x, y = w.y, type) {
         w.affection = bond(w.memory)
         w.comfort = clamp(w.comfort + (w.favoriteTouch ? 0.19 : 0.13))
         w.lastPet = w.tick
-        w.home = clamp(w.home * 0.72 + x * 0.28, 250, 750)
+        if (w.atlas !== null) {
+          // Guardar solo una zona del escenario, nunca coordenadas del usuario.
+          const corner = w.x < 365 ? 230 : w.x > 635 ? 770 : 500
+          if (corner === w.memory.lastCorner) {
+            w.memory.corner = corner
+            w.nextVisit = w.tick + 900
+          }
+          w.memory.lastCorner = corner
+          w.home = w.memory.corner ?? clamp(w.home * 0.72 + x * 0.28, 250, 750)
+        }
         w.valence = clamp(w.valence + (w.favoriteTouch ? 0.5 : 0.37), -1, 1)
         w.arousal *= 0.7
       }
@@ -544,6 +560,23 @@ function followSignal(w) {
   }
 }
 
+function visitCorner(w) {
+  const anchored = w.profile.style === 'root'
+  const distance = Math.abs(w.x - w.home)
+  w.nextVisit = w.tick + 3600
+  w.wish = null
+  if (anchored || distance < 32 || w.headingHome) {
+    begin(w, 'look', 'happy', 144, w.home, 470)
+    w.observation = distance < 40 ? 'Se acurruca en su rincón' : 'Mira hacia su rincón'
+    w.reaction = 0.8
+  } else {
+    const duration = Math.ceil(120 + 120 * distance / w.profile.speed)
+    begin(w, 'walk', 'calm', duration, w.home, 460)
+    w.headingHome = true
+    w.observation = 'Vuelve al lugar de las caricias'
+  }
+}
+
 function decide(w) {
   if (w.signal) return followSignal(w)
   const { style, curiosity } = w.profile
@@ -556,6 +589,8 @@ function decide(w) {
     begin(w, 'look', 'happy', 93, w.returnX, w.y)
   } else if (w.returnAt > w.tick) {
     begin(w, 'idle', 'calm', w.returnAt - w.tick)
+  } else if (w.memory.corner && (w.headingHome || (w.tick >= w.nextVisit && !w.wish))) {
+    visitCorner(w)
   } else if (w.tick - w.lastSpecial >= 600 && w.action !== 'special') {
     w.lastSpecial = w.tick
     const side = w.x > w.home ? -1 : 1
@@ -568,8 +603,7 @@ function decide(w) {
     const action = moving && random(w) < interest ? 'walk' : w.action === 'idle' ? 'look' : 'idle'
     const duration = Math.floor(104 + random(w) * 122)
     const target = 150 + random(w) * 700
-    // La memoria espacial solo vive en la sesión actual. Al relajarse
-    // explora cerca del lugar en que recibió caricias.
+    // Al relajarse explora cerca del lugar en que recibió caricias.
     const homeWeight = w.action === 'special' ? 0 : w.trust * (1 - w.arousal)
     const mood = action === 'idle' ? (w.valence > 0.54 ? 'happy' : 'calm') : 'curious'
     begin(
@@ -866,6 +900,7 @@ export function step(w) {
     w.vx *= 0.83
     w.vy *= 0.83
   } else {
+    if (w.headingHome && Math.abs(w.x - w.home) < 25) visitCorner(w)
     if (w.signal?.phase === 'follow' && Math.abs(w.x - w.signal.goal) < 25) followSignal(w)
     if (w.tick >= w.until) decide(w)
     w.phaseProgress = clamp((w.tick - w.since) / (w.until - w.since))

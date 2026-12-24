@@ -130,3 +130,15 @@ La señal es efímera y se dibuja en el escenario, fuera del actor. No crea un s
 - `cd frontend && node --test tests/signal.test.mjs` comprueba 648 recorridos con 12 semillas, dos extremos, tres etapas y nueve especies. El máximo fue de 402 pasos hasta responder. También se prueban los cambios de dirección, el descanso y la interrupción por otros gestos.
 - `python -I scripts/refugio_visual.py --signal --captures` verifica la aproximación de Funjiggo, el regreso con teclado y movimiento reducido, y la respuesta de la planta. Solo se admite la petición de cuidado necesaria para preparar la eclosión simulada.
 - [Escritorio](vida/senal-pc.png) · [Móvil emulado](vida/senal-movil.png). Queda probar la comodidad del gesto y la legibilidad de la luz sobre fondos brillantes en pantallas físicas.
+
+## Su rincón
+
+Dos caricias registradas consecutivamente en el mismo tercio del hábitat enseñan a la mascota un lugar de descanso. Cuenta la posición de la criatura al comenzar la caricia. Mantener la mano o repetir pulsaciones durante los 75 pasos de espera no permite saltarse la segunda caricia. Para cambiar el rincón basta repetir el gesto en otra zona. Un lecho de hojas marca el lugar. Se ajustó su posición de dibujo para que la sombra no ocultara el borde.
+
+La criatura vuelve por iniciativa propia cuando está disponible. Una señal de luz puede desviar su camino y el sueño tiene prioridad. La planta mira hacia el lugar sin desplazarse. En movimiento reducido el lecho y el cuaderno siguen visibles sin activar el reloj continuo.
+
+La memoria local de la versión 1 añade corner y lastCorner. Solo se admiten las tres posiciones predefinidas del escenario. No se guardan coordenadas de pantalla. Se ignoran los datos de otros perfiles y del huevo. Los registros antiguos se abren sin rincón hasta aprender uno. Se conserva el dato válido de una pestaña con más caricias al combinar recuerdos compatibles. La escritura entre pestañas sigue sin ser atómica. No hay cambios en datos del servidor, puntos ni evolución.
+
+- `cd frontend && node --test tests/corner.test.mjs` cubre 81 combinaciones de ubicación, etapa y especie. Una segunda simulación de 21 visitas por especie, tres minutos activos por visita, completó 2 041 200 pasos, 386 inicios de regreso y 331 despertares. Se cambió de zona en la visita 11. Se comprobaron los límites físicos, dos caricias por visita y cero alimentaciones.
+- `python -I scripts/refugio_visual.py --corner --captures` enseña el rincón derecho a una cría, recarga con el mismo identificador en etapa juvenil y comprueba el cuaderno y la posición tras el regreso. Se verificó una sola solicitud de cuidado para la eclosión simulada.
+- [Escritorio](vida/rincon-pc.png) · [Móvil emulado](vida/rincon-movil.png). Se repitieron los gestos y el cierre en Chromium. Sigue pendiente probar la interacción con jugadores y teléfonos físicos.

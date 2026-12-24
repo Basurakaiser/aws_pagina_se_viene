@@ -72,6 +72,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       wish: game ? null : world.wish,
       favorite: world.memory.favorite,
       pets: world.memory.pets,
+      corner: world.memory.corner,
       plays: world.memory.plays,
       signature: world.profile.signature,
       temperament: world.profile.temperament,

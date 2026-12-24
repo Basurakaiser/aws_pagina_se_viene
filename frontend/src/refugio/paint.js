@@ -1,4 +1,4 @@
-import { flourish, affection, seal, landingTrace } from './flourish.js'
+import { flourish, affection, seal, landingTrace, restingPlace } from './flourish.js'
 import { poseOf } from './art.js'
 
 const tau = Math.PI * 2
@@ -189,6 +189,7 @@ export function drawScene(canvas, c, actor, w, reduced, drag, reveal) {
   const depth = Math.max(0.32, 1 - (w.ground - w.y - r) / 450)
   ellipse(c, w.x, 507, r * depth, 19 * depth, '#10211260')
   ellipse(c, w.x, 507, r * 0.71 * depth, 11 * depth, '#10211285')
+  restingPlace(c, w, reduced)
   landingTrace(c, w, pose)
   if (!w.landing && (w.atlas === 8 || w.impact > 0.05))
     ellipse(c, w.x, 508, r * (1.35 - w.impact * 0.4), 16, '#e9ffcc80', true)

@@ -21,6 +21,11 @@ export function remember(saved, next) {
   const keys = same ? ['feeds', 'pets', 'plays', 'gardens', 'fireflies'] : ['feeds', 'pets']
   for (const key of keys) result[key] = Math.max(count(next[key]), count(saved[key]))
   if (same) {
+    if (count(saved.pets) >= count(next.pets)) {
+      for (const key of ['corner', 'lastCorner']) {
+        if ([230, 500, 770].includes(saved[key])) result[key] = saved[key]
+      }
+    }
     for (const key of Object.keys(result.preferences))
       result.preferences[key] = Math.max(count(next.preferences[key]), count(saved.preferences?.[key]))
     result.duos = Object.keys(result.preferences).filter(

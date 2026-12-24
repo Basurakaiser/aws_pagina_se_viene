@@ -217,3 +217,38 @@ export function landingTrace(c, w, pose) {
   }
   c.restore()
 }
+
+// Un lecho de hojas señala la zona aprendida sin tapar las flores del paseo.
+export function restingPlace(c, w, still) {
+  const x = w.memory.corner
+  if (!x || w.atlas === null || w.toy?.guided) return
+  const near = Math.max(0, 1 - Math.abs(w.x - x) / 200)
+  const water = w.atlas === 8
+  c.save()
+  c.translate(x, w.ground - 10)
+  const glow = c.createRadialGradient(0, 0, 3, 0, 0, 145)
+  glow.addColorStop(0, water ? '#86fff6a0' : '#ffe493a0')
+  glow.addColorStop(1, '#fff39800')
+  c.save()
+  c.scale(1, 0.32)
+  c.fillStyle = glow
+  c.fillRect(-145, -145, 290, 290)
+  c.restore()
+  for (let i = 0; i < 14; i++) {
+    const a = (tau * i) / 14
+    c.save()
+    c.translate(122 * Math.cos(a), 24 * Math.sin(a))
+    c.rotate(0.4 * Math.cos(a) - Math.sin(a) * 0.24)
+    leaf(c, 25, water ? '#499f90' : i % 2 ? '#628942' : '#a7ae40')
+    c.restore()
+  }
+  for (let i = 0; i < 6; i++) {
+    const phase = (i / 6 + (still ? 0 : w.tick / 180)) % 1
+    c.save()
+    c.globalAlpha *= Math.sin(phase * Math.PI) * (0.48 + 0.5 * near)
+    c.translate((i % 2 ? -1 : 1) * (92 + 22 * Math.sin(i * 4 + phase * 3)), -phase * (52 + 55 * near))
+    mark(c, w.atlas, 7, phase)
+    c.restore()
+  }
+  c.restore()
+}
