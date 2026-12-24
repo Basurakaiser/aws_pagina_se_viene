@@ -184,3 +184,36 @@ export function seal(c, w, reduced) {
   c.restore()
   return true
 }
+
+// La estela permanece en el lugar de contacto aunque el cuerpo vuelva a flotar.
+export function landingTrace(c, w, pose) {
+  const event = w.landing
+  if (!event || pose.still || w.atlas === null || pose.action !== 'idle') return
+  const t = (w.tick - event.tick) / 54
+  if (t < 0 || t >= 1) return
+  const water = w.atlas === 8
+  const air = [0, 3, 5].includes(w.atlas)
+  const spread = 1 - (1 - t) ** 3
+  const size = pose.radius * (0.5 + event.strength * 0.5)
+  c.save()
+  c.translate(event.x, w.ground - 4)
+  c.globalAlpha *= Math.sin(Math.PI * Math.sqrt(t)) * event.strength
+  if (water || air) {
+    c.beginPath()
+    c.ellipse(0, 0, size * (0.5 + spread * 1.3), 9 + spread * 15, 0, 0, tau)
+    c.strokeStyle = water ? '#b0faff' : '#fff6c78c'
+    c.lineWidth = 3 * (1 - t)
+    c.stroke()
+  }
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 ? 1 : -1
+    const outward = size * (0.44 + spread * (0.55 + 0.11 * i))
+    const rise = water ? t * 1.65 : air ? spread * 0.75 : 1.9 * t * (1 - t)
+    c.save()
+    c.translate(side * outward, -size * rise * (0.6 + (i % 3) * 0.37))
+    c.rotate(side * t * 1.8)
+    mark(c, w.atlas, (6 + (i % 3) * 2) * (1 - t * 0.55), t)
+    c.restore()
+  }
+  c.restore()
+}

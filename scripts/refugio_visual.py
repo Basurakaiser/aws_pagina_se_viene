@@ -135,7 +135,7 @@ def run(browser,origin,args,mobile):
             p.mouse.move(*end,steps=8)
             p.mouse.up()
     def snap(tag):
-        if args.captures and not (args.rally or args.stroke):
+        if args.captures and not (args.rally or args.stroke or args.landings):
             p.screenshot(path=ART/(tag+('-movil' if mobile else '-pc')+'.jpg'),quality=90)
     def loaded():
         p.wait_for_function('point && samples.length>1')
@@ -154,6 +154,24 @@ def run(browser,origin,args,mobile):
     data['mascota']=pet('cria',1,13)
     p.reload()
     loaded()
+    if args.landings:
+        args.landings.mkdir(parents=True,exist_ok=True)
+        for ix in range(9):
+            data['mascota']=pet('cria',ix,13)
+            p.reload()
+            loaded()
+            canvas=p.locator('canvas')
+            canvas.focus()
+            for _ in range(4):
+                canvas.press('ArrowUp')
+            p.wait_for_timeout(160)
+            canvas.press('Space')
+            p.wait_for_timeout(830)
+            p.locator('.rf-stage').screenshot(path=args.landings/f"{'mobile' if mobile else 'pc'}-{ix}.jpg")
+            assert not errors and len(posts)==1, (errors,posts)
+        print('Aterrizajes de nueve especies',mobile,flush=True)
+        ctx.close()
+        return
     if args.stroke:
         p.locator('canvas').evaluate("c=>c.scrollIntoView({block:'center'})")
         p.wait_for_timeout(150)
@@ -360,6 +378,7 @@ def run(browser,origin,args,mobile):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--captures',action='store_true')
+    parser.add_argument('--landings',type=Path)
     parser.add_argument('--stroke',action='store_true')
     parser.add_argument('--rally',action='store_true')
     parser.add_argument('--input',action='store_true')

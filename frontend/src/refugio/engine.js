@@ -206,6 +206,7 @@ export function createWorld({ atlas, stage, seed = 1, memory } = {}) {
     until: 105,
     reaction: 0,
     impact: 0,
+    landing: null,
     comfort: 0.68,
     energy: 0.82,
     curiosity: species.curiosity,
@@ -424,6 +425,8 @@ export function interact(w, action, x = w.x, y = w.y, type) {
     case 'grab':
       if (w.grabbed || Math.hypot(x - w.x, y - w.y) > w.radius * 1.15) return false
       w.unanswered = 0
+      w.landing = null
+      w.impact = 0
       w.grabbed = true
       w.offsetX = w.x - x
       w.offsetY = w.y - y
@@ -630,6 +633,21 @@ function lean(w, target) {
   w.angle = clamp(w.angle + w.turnSpeed, -0.36, 0.36)
 }
 
+// Velocidad vertical de contacto, respuesta al asentarse y observación.
+// Los huevos usan siempre el mismo perfil independiente del contenido.
+const arrivals = {
+  nest: [570, 0.04, 'Se acomoda en el nido'],
+  patrol: [420, 0.08, 'Frena con las alas y retoma la guardia'],
+  hop: [680, 0.13, 'Sacude las esporas al aterrizar'],
+  scout: [820, 0.05, 'Afirma las patas sobre el sendero'],
+  float: [380, 0.04, 'Recupera altura en silencio'],
+  hide: [620, 0.09, 'Se agazapa entre las piedras'],
+  glide: [400, 0.12, 'Se posa con las alas abiertas'],
+  dash: [720, 0.07, 'Clava las patas y frena'],
+  root: [610, 0.16, 'Se arraiga y balancea las hojas'],
+  swim: [410, 0.11, 'Se sumerge entre burbujas'],
+}
+
 function moveBody(w) {
   const { style, speed } = w.profile
   const age = w.tick - w.since
@@ -739,13 +757,32 @@ function moveBody(w) {
     w.vy += ((floor - lift - w.y) * 48 - w.vy * 12) / HZ
   } else if (w.y < floor || w.vy < 0) {
     w.vy += 1410 / HZ
+    if (w.action === 'fall') {
+      const gap = floor - w.y
+      // Frenado progresivo en el último tramo del descenso.
+      const contact = arrivals[style][0]
+      w.vy = Math.min(w.vy, Math.sqrt(contact * contact + 2 * 4800 * gap))
+    }
   }
   w.y = clamp(w.y + w.vy / HZ, w.radius, floor)
   if (w.y === w.radius && w.vy < 0) w.vy = 0
   if (w.y >= floor && w.vy > 0) {
     w.impact = clamp(w.vy / 700)
     w.vy = 0
-    if (w.action === 'fall') begin(w, 'idle', 'calm', 58)
+  }
+  if (w.action === 'fall' && w.y === floor && w.vy === 0) {
+    const [, sway, text] = arrivals[style]
+    begin(w, 'idle', 'calm', 58)
+    if (w.impact > 0.12) {
+      w.landing = { tick: w.tick, x: w.x, strength: w.impact, sway: sway * w.facing }
+      w.observation = text
+    }
+    if (style === 'root' || style === 'nest') w.vx = 0
+  }
+  if (w.landing) {
+    const elapsed = w.tick - w.landing.tick
+    if (elapsed >= 54 || w.action !== 'idle') w.landing = null
+    else tilt += w.landing.sway * w.landing.strength * Math.sin(elapsed * 0.28) * Math.exp(-elapsed / 17)
   }
   lean(w, tilt + 0.00035 * w.vx)
 }

@@ -98,3 +98,23 @@ Se reprodujo un gesto lineal de 30 pasos con la cría Funjiggo, semilla 40. El o
 Con `cd frontend && node --test tests/lift.test.mjs` las cuatro variantes producen 240 unidades horizontales y −180 verticales por segundo. Para cada una de las nueve especies se compararon posición, ángulo e impacto en los 60 pasos posteriores. Se cubrieron también la pausa antes de soltar, la cancelación y un segundo agarre. En movimiento reducido se descarta el impulso al soltar, ya que no hay reloj continuo. El ensayo visual usa las flechas y espacio y exige que la caída conserve la coordenada horizontal con menos de un píxel de diferencia.
 
 Tras el ajuste pasaron 39 casos de frontend, 51 de Django y la integración con SQLite temporal, incluidos el intercambio bilateral y la eclosión. Compilación y ESLint de los módulos y pruebas del refugio correctos. Chromium superó el ensayo de gestos en ambas vistas. La siguiente validación física consiste en comparar un arrastre oblicuo en pantallas de 60 y 120 Hz y repetir con movimiento reducido, comprobando la precisión del punto de caída y el tamaño de la mano sobre las especies más pequeñas.
+
+## Aterrizajes por especie
+
+Se comparó el motor de 6ac126c con la variante de frenado progresivo. Con cada cría, semilla 22, centro en (610, 139), ocho pasos en la mano y suelta desde reposo, las nueve registraban exactamente 36 pasos de caída y un impacto normalizado de 1. La variante conserva la gravedad inicial y limita la velocidad según la distancia que falta para tocar el suelo. El contacto activa una oscilación amortiguada y una estela breve anclada al punto de llegada.
+
+| Especie | Pasos | Impacto | Reacción |
+|---|---:|---:|---|
+| Stinger | 37 | 0,61 | Frena y deja celdas de ámbar |
+| Funjiggo | 36 | 1,00 | Sacude esporas |
+| Belcebú | 36 | 1,00 | Afirma las patas y desplaza arena |
+| Ojo de Horus | 37 | 0,58 | Vuelve a flotar sobre el anillo |
+| LAGarto | 36 | 0,94 | Se agazapa entre las piedras |
+| Cambiaformas | 37 | 0,59 | Se posa entre hojas |
+| Shuan | 36 | 1,00 | Frena con las patas |
+| Planta carnívora | 36 | 0,92 | Se fija al tocar el suelo y balancea las hojas |
+| Renacuajo | 37 | 0,60 | Deja una onda y burbujas al recuperar profundidad |
+
+El impacto es un parámetro visual sin daño ni efecto económico. Las partículas desaparecen en 54 pasos como máximo, se omiten con movimiento reducido y no se dibujan para el huevo. Soltar a ras de suelo sin velocidad termina la caída en el primer paso. El resultado de un nuevo agarre descarta la estela anterior.
+
+Con `cd frontend && node --test tests/landing.test.mjs` se comprueban las 27 combinaciones de especie y etapa, el reinicio del agarre, la identidad de los nueve nidos y la conservación de memoria. Desde la raíz, `python -I scripts/refugio_visual.py --landings /tmp/aterrizajes` levanta cada cría con cuatro pulsaciones de flecha, suelta con espacio y captura la recuperación. [Escritorio](vida/aterrizajes-pc.jpg) · [Móvil emulado](vida/aterrizajes-mobile.jpg). La captura depende del instante de dibujo. Las comparaciones numéricas se realizan en el motor con paso fijo.
