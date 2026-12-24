@@ -168,6 +168,12 @@ def run(browser,origin,args,mobile):
         p.get_by_text('¡Dúo perfecto!',exact=False).wait_for(timeout=15000)
         assert tool.evaluate('b=>b===document.activeElement')
         assert len(posts)==1 and not errors, (posts,errors)
+        data['mascota']=pet('juvenil',1,19)
+        p.reload()
+        loaded()
+        p.locator('.rf-notebook summary').click()
+        p.get_by_text('Recuerda el sello que dibujaron juntos con la pelota.',exact=True).wait_for()
+        assert len(posts)==1 and not errors
         print('Dúo sin perder el foco ni duplicar turnos',mobile,flush=True)
         ctx.close()
         return

@@ -139,6 +139,7 @@ function readMemory(source, species) {
   if (streak >= 3) favorite = lastToy
   return {
     version: 1,
+    duos: species === egg ? [] : TOYS.filter((id) => preferences[id] && Array.isArray(m.duos) && m.duos.includes(id)),
     lastToy,
     streak,
     fireflies: species === egg ? 0 : Math.min(count(m.plays), count(m.fireflies)),
@@ -507,7 +508,10 @@ function updateToy(w) {
   }
   if (!t.guided && t.returns > t.caught) {
     t.caught = t.returns
-    if (t.caught % 3 === 0) t.trickAt = w.tick
+    if (t.caught % 3 === 0) {
+      t.trickAt = w.tick
+      if (!w.memory.duos.includes(type)) w.memory.duos.push(type)
+    }
   }
   t.hits++
   w.arousal = clamp(w.arousal + 0.24)

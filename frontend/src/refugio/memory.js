@@ -23,6 +23,9 @@ export function remember(saved, next) {
   if (same) {
     for (const key of Object.keys(result.preferences))
       result.preferences[key] = Math.max(count(next.preferences[key]), count(saved.preferences?.[key]))
+    result.duos = Object.keys(result.preferences).filter(
+      (id) => result.preferences[id] && [saved, next].some((m) => Array.isArray(m.duos) && m.duos.includes(id)),
+    )
   }
   return result
 }

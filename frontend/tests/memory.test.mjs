@@ -28,3 +28,19 @@ test('El paseo se reanuda solo con memoria compatible de la misma especie', () =
   assert.equal(remember({ ...saved, version: 2 }, pet(1)), null)
   assert.equal(completedWalks({ ...saved, gardens: '4' }, saved.species), 0)
 })
+
+test('Dúos de dos pestañas se combinan sin repetir ni aceptar juguetes desconocidos', () => {
+  const one = pet(1)
+  one.preferences.ball = 1
+  one.duos = ['ball', 'ball', 'other', 'bubble']
+  const two = pet(1)
+  two.preferences.feather = 1
+  two.duos = ['feather']
+  const both = remember(one, two)
+  assert.deepEqual(both.duos, ['ball', 'feather'])
+  const grown = createWorld({ atlas: 1, stage: 'adulto', memory: both })
+  assert.deepEqual(grown.memory.duos, both.duos)
+  assert.deepEqual(remember(both, pet(2)).duos, [])
+  assert.deepEqual(remember(both, { ...two, duos: undefined }).duos, both.duos)
+  assert.deepEqual(createWorld({ stage: 'huevo', memory: both }).memory.duos, [])
+})

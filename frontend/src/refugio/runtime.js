@@ -85,6 +85,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       loaded,
       returns: world.toy?.returns,
       caught: world.toy?.caught,
+      duos: [...world.memory.duos],
       canReturn: world.toy && !world.toy.guided && world.toy.hits > world.toy.lastReturnedHit,
     }
     const label = JSON.stringify(state)
@@ -113,7 +114,7 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       step(world)
     }
     if (count || time === 0) paint()
-    if (world.tick % 12 < count) publish()
+    if (world.tick % 12 < count || (world.toy && world.tick - world.toy.trickAt < count)) publish()
     if (!reduced.matches && loaded) frame = requestAnimationFrame(run)
   }
   function sync() {

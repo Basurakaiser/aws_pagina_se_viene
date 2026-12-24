@@ -22,6 +22,7 @@ test('Cada especie completa dos sellos con cada juguete sin nuevos juegos o comi
           for (let j = 0; j < 720 && w.toy.hits === w.toy.lastReturnedHit; j++) step(w)
           assert.equal(w.toy.caught, i, [atlas, stage, type, i].join('/'))
           assert.equal(w.toy.trickAt === w.tick, i === 3 || i === 6)
+          assert.deepEqual(w.memory.duos, i >= 3 ? [type] : [])
           assert.equal(w.memory.plays, 1)
           assert.equal(w.memory.feeds, 0)
           if (i < 6) assert.ok(interact(w, 'return'))

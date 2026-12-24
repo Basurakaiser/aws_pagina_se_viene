@@ -82,6 +82,14 @@ function Notebook({ status, pet }) {
               '.'
             : 'Sus gustos cambian al jugar contigo.'}
         </dd>
+        <dt>Dúos</dt>
+        <dd>
+          {status.duos?.length
+            ? 'Recuerda el sello que dibujaron juntos con ' +
+              new Intl.ListFormat('es').format(status.duos.map((id) => 'la ' + toys[id].toLowerCase())) +
+              '.'
+            : 'Devuelve el mismo juguete tres veces y espera a que lo atrape para descubrir su sello.'}
+        </dd>
         <dt>El claro</dt>
         <dd>
           {status.gardens
