@@ -154,6 +154,23 @@ def run(browser,origin,args,mobile):
     data['mascota']=pet('cria',1,13)
     p.reload()
     loaded()
+    if args.rally:
+        p.locator('.rf-toys button').first.click()
+        tool=p.locator('[data-tool=toy]')
+        tool.focus()
+        for turn in range(1,4):
+            p.get_by_role('button',name='Devolver').wait_for(timeout=15000)
+            assert tool.evaluate('b=>b===document.activeElement')
+            p.keyboard.press('Enter')
+            p.get_by_role('button',name='En vuelo').wait_for()
+            p.keyboard.press('Enter')
+            assert f'Devoluciones · {turn}' in p.locator('.rf-tip').inner_text()
+        p.get_by_text('¡Dúo perfecto!',exact=False).wait_for(timeout=15000)
+        assert tool.evaluate('b=>b===document.activeElement')
+        assert len(posts)==1 and not errors, (posts,errors)
+        print('Dúo sin perder el foco ni duplicar turnos',mobile,flush=True)
+        ctx.close()
+        return
     if args.input:
         # Solo el dibujo síncrono del clic. Un cuadro autónomo entre el
         # contacto y la activación del botón daría un falso positivo.
@@ -213,6 +230,11 @@ def run(browser,origin,args,mobile):
     p.locator('.rf-toys button').nth(2).click()
     p.get_by_role('button',name='Devolver').click()
     p.get_by_text('Devoluciones',exact=False).wait_for()
+    for _ in range(2):
+        p.get_by_role('button',name='Devolver').click()
+    p.get_by_text('¡Dúo perfecto!',exact=False).wait_for()
+    if args.sheet:
+        p.locator('.rf-stage').screenshot(path=args.sheet/('sello-movil.jpg' if mobile else 'sello-pc.jpg'))
     assert len(posts)==2
     for width in (320,360,390,680,681,719,720,721,768,844,899,900,901,1024,1099,1100,1101,1366,1920):
         p.set_viewport_size({'width':width,'height':390 if width==844 else 844})
@@ -279,6 +301,7 @@ def run(browser,origin,args,mobile):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--captures',action='store_true')
+    parser.add_argument('--rally',action='store_true')
     parser.add_argument('--input',action='store_true')
     parser.add_argument('--long',action='store_true')
     parser.add_argument('--sheet',type=Path)

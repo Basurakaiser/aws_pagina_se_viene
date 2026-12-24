@@ -1,4 +1,4 @@
-import { flourish, affection } from './flourish.js'
+import { flourish, affection, seal } from './flourish.js'
 import { poseOf } from './art.js'
 
 const tau = Math.PI * 2
@@ -177,12 +177,13 @@ export function drawScene(canvas, c, actor, w, reduced, drag, reveal) {
     c.globalAlpha = Math.min(1, k * 2)
   }
   flourish(c, w, pose)
+  const celebrating = w.action === 'play' && seal(c, w, reduced)
   actor.draw(c, pose)
   c.globalAlpha = 1
   if (!reduced && (!reveal || w.tick >= 112)) offering(c, w, pose)
   if (w.toy && !w.toy.guided) toy(c, w.toy)
   affection(c, w, pose)
-  expression(c, w, pose, reduced)
+  if (!celebrating) expression(c, w, pose, reduced)
   if (reveal && w.tick < 112 && !reduced) {
     const k = w.tick / 112
     c.globalAlpha = 1 - k

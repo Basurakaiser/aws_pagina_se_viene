@@ -84,7 +84,8 @@ export function mount(canvas, pet, notify, fail, reveal, actorFactory = rasterAc
       game: game && { count: game.count, pollen: game.pollen },
       loaded,
       returns: world.toy?.returns,
-      canReturn: world.toy && !world.toy.guided && world.toy.hits > world.toy.returns,
+      caught: world.toy?.caught,
+      canReturn: world.toy && !world.toy.guided && world.toy.hits > world.toy.lastReturnedHit,
     }
     const label = JSON.stringify(state)
     if (label !== lastState) {

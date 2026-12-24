@@ -168,6 +168,7 @@ export default function Habitat({ pet, onCare, blocked, event }) {
   }
   function start(e, mode) {
     if (!e.isPrimary || e.button !== 0 || gesture.current || failed) return
+    if (mode === 'toy' && waiting) return
     if (mode === 'care' && (blocked || pet.cuidada_hoy)) return
     const at = locate(e)
     if (status.game) {
@@ -275,6 +276,7 @@ export default function Habitat({ pet, onCare, blocked, event }) {
     rt.send('grab', x, y)
     rt.send('move', x + delta[0], y + delta[1])
   }
+  const waiting = status.returns > status.caught
   const disabled = blocked || pet.cuidada_hoy
   return (
     <section className="rf-habitat" aria-label="Hábitat">
@@ -374,10 +376,12 @@ export default function Habitat({ pet, onCare, blocked, event }) {
             {!egg && (
               <button
                 disabled={failed}
+                aria-disabled={waiting}
                 data-tool="toy"
                 {...handlers}
                 onClick={(e) =>
                   click(e, () => {
+                    if (waiting) return
                     if (status.canReturn) runtime.current?.send('return')
                     else
                       runtime.current?.send('toy', runtime.current.locate().x < 500 ? 810 : 190, 185, toy)
@@ -386,18 +390,24 @@ export default function Habitat({ pet, onCare, blocked, event }) {
                 }
               >
                 <Icon name={toy} />
-                {status.canReturn ? 'Devolver' : 'Jugar'}
+                {waiting ? 'En vuelo' : status.canReturn ? 'Devolver' : 'Jugar'}
               </button>
             )}
           </div>
           <p className="rf-tip">
             {status.returns > 0 && <b>Devoluciones · {status.returns} · </b>}
-            {tip ||
-              (egg
-                ? 'Dale calor una vez al día. Puedes mover el huevo con suavidad.'
-                : pet.cuidada_hoy
-                  ? 'Ya recibió su cuidado. Prueba la luciérnaga o lanza su juguete favorito.'
-                  : 'Arrastra la comida hasta tu compañero o pulsa el botón. Toma su cuerpo para moverlo.')}
+            {status.returns > 0 && status.caught === status.returns && status.caught % 3 === 0
+              ? '¡Dúo perfecto! Tu compañero dibujó su sello.'
+              : status.returns > 0
+                ? status.caught < status.returns
+                  ? 'Ahora le toca a tu compañero…'
+                  : 'Devuelve el juguete tres veces para descubrir su sello.'
+                : tip ||
+                  (egg
+                    ? 'Dale calor una vez al día. Puedes mover el huevo con suavidad.'
+                    : pet.cuidada_hoy
+                      ? 'Ya recibió su cuidado. Prueba la luciérnaga o lanza su juguete favorito.'
+                      : 'Arrastra la comida hasta tu compañero o pulsa el botón. Toma su cuerpo para moverlo.')}
           </p>
           {!egg && (
             <div className="rf-toys">

@@ -340,6 +340,9 @@ function invite(w, x, y, type) {
     age: 0,
     hits: 0,
     returns: 0,
+    lastReturnedHit: 0,
+    caught: 0,
+    trickAt: -Infinity,
     lastHit: -90,
   }
   const shy = w.profile.style === 'hide' && !familiar
@@ -356,7 +359,8 @@ export function interact(w, action, x = w.x, y = w.y, type) {
   switch (action) {
     case 'return': {
       const t = w.toy
-      if (!t || t.guided || !t.hits || w.grabbed || t.returns >= t.hits) return false
+      if (!t || t.guided || !t.hits || w.grabbed || t.lastReturnedHit >= t.hits) return false
+      t.lastReturnedHit = t.hits
       t.returns++
       t.vx = clamp((w.x - t.x) * 1.1, -220, 220)
       t.vy = t.type === 'ball' ? -365 : -195
@@ -500,6 +504,10 @@ function updateToy(w) {
     }
     w.affection = bond(m)
     w.comfort = clamp(w.comfort + 0.08)
+  }
+  if (!t.guided && t.returns > t.caught) {
+    t.caught = t.returns
+    if (t.caught % 3 === 0) t.trickAt = w.tick
   }
   t.hits++
   w.arousal = clamp(w.arousal + 0.24)

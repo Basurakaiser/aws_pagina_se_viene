@@ -159,3 +159,26 @@ export function affection(c, w, pose) {
     c.restore()
   }
 }
+
+// El compañero traza su emblema al recibir la tercera devolución.
+// El centro queda libre para que el juguete siga visible y se pueda tocar.
+export function seal(c, w, reduced) {
+  const t = w.toy
+  if (!t || t.guided || !t.caught || t.caught % 3 || t.caught !== t.returns) return
+  const phase = reduced ? 0.45 : (w.tick - t.trickAt) / 105
+  if (phase >= 1 || phase < 0) return
+  const spread = Math.min(1, phase * 4)
+  const radius = w.radius * (0.75 + 0.48 * spread)
+  c.save()
+  c.globalAlpha *= Math.min(spread, (1 - phase) * 3)
+  c.translate(w.x, w.y)
+  for (let i = 0; i < 7; i++) {
+    const angle = Math.PI * (1.12 + i * 0.76 / 6)
+    c.save()
+    c.translate(Math.cos(angle) * radius, Math.sin(angle) * radius)
+    mark(c, w.atlas, 12 + 3 * Math.cos(phase * tau - i), phase)
+    c.restore()
+  }
+  c.restore()
+  return true
+}

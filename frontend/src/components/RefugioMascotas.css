@@ -82,6 +82,7 @@
   background: #375549;
   border-color: #e8bf77a6;
 }
+.rf button[aria-disabled="true"],
 .rf button:disabled {
   cursor: default;
   color: #a6c8bc;

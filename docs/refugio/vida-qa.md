@@ -52,3 +52,11 @@ Con `cd frontend && REFUGIO_LONG=1 node --test tests/*.mjs` pasaron las 26 prueb
 ## Respuesta al lanzar juguetes
 
 Ejecutar `python -I scripts/refugio_visual.py --input`. Se alternan pelota, pluma y burbuja 100 veces por contexto. El intervalo empieza en pointerdown y termina al regresar de drawImage durante el clic del juguete. Se excluyen los cuadros autónomos entre ambos eventos. En PC se obtuvo p95 de 0,8 ms y máximo de 1,8 ms. En móvil emulado se obtuvo p95 de 2,5 ms y máximo de 5,3 ms. Los 200 lanzamientos tuvieron dibujo y ninguno generó un POST adicional. El controlador automático pulsa y suelta rápidamente. Esta medición no incluye la presentación del compositor ni el tiempo de contacto de un dedo real.
+
+## Dúo perfecto
+
+Lanza una pelota, pluma o burbuja. Espera el primer contacto y pulsa Devolver o toca el juguete. Cada tercera devolución recibida forma un arco con el motivo de la especie. La versión con movimiento reducido conserva el dibujo estático. [PC](vida/sello-pc.jpg) · [Móvil emulado](vida/sello-movil.jpg).
+
+Antes, dos rebotes espontáneos podían permitir dos devoluciones consecutivas del jugador. Ahora cada devolución registra el último contacto consumido. El motor solo avanza el dúo al recibir de nuevo el juguete. Cambiar de juguete empieza otro intercambio. La secuencia es temporal y no otorga puntos, cuidados ni objetos. La primera versión del arco quedaba parcialmente tapada por el bocadillo de emoción. El visor ahora alterna ambos durante el gesto.
+
+La prueba tests/rally.test.mjs simula seis devoluciones por combinación de especie, etapa y juguete. En las 81 combinaciones se completaron dos sellos, un solo juego y cero alimentaciones. Se ejecutaron 30 pruebas de frontend y ESLint del refugio. Repetir la validación de teclado con `python -I scripts/refugio_visual.py --rally` y la de movimiento reducido con `python -I scripts/refugio_visual.py`.
