@@ -28,28 +28,40 @@ class IdentidadRefugioTests(TestCase):
             call_command('vincular_refugio', aplicar=aplicar, stdout=salida)
         return salida.getvalue()
 
-    def test_alias_historico_se_reserva_hasta_revision(self):
+    def test_mascota_historica_se_vincula_con_google_autorizado(self):
         huevo = MascotaGremio.objects.create(propietario='lea', especie='planta', nombre='Brote')
-        for ruta in ('mascota_adoptar', 'mascota_nombre', 'mascota_cuidar', 'mascota_intercambio'):
-            r = self.post(ruta, self.sesion(), {'nombre': 'Ajeno'} if ruta == 'mascota_nombre' else {})
-            self.assertEqual(r.status_code, 409)
-            self.assertEqual(r.json()['codigo'], 'identidad_pendiente')
-        self.assertEqual(self.client.get(reverse('mascota_actual'), **self.sesion()).status_code, 409)
-        lote = [{'mascota_id': huevo.pk, 'propietario': 'lea', 'sub': 'sujeto-a'}]
-        self.assertNotIn('sujeto-a', self.vincular(lote, aplicar=False))
-        huevo.refresh_from_db()
-        self.assertIsNone(huevo.google_sub)
-        self.assertFalse(huevo.cuidados.exists())
-        self.assertNotIn('sujeto-a', self.vincular(lote))
-        self.assertIn('Vínculos nuevos 0', self.vincular(lote))
-        with self.assertRaises(CommandError):
-            self.vincular([{**lote[0], 'sub': 'sujeto-b'}])
-        huevo.refresh_from_db()
-        self.assertEqual((huevo.especie, huevo.nombre, huevo.google_sub), ('planta', 'Brote', 'sujeto-a'))
         r = self.client.get(reverse('mascota_actual'), **self.sesion())
+        self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['mascota']['nombre'], 'Brote')
+        huevo.refresh_from_db()
+        self.assertEqual(huevo.google_sub, 'sujeto-a')
+        self.assertEqual(self.client.get(reverse('mascota_actual'), **self.sesion()).status_code, 200)
+        self.assertEqual(MascotaGremio.objects.count(), 1)
+        self.assertEqual(self.client.get(reverse('mascota_actual'),
+                                         **self.sesion('sujeto-b', correo='b')).status_code, 409)
+        self.assertEqual(self.post('mascota_cuidar', self.sesion('sujeto-b', correo='b')).status_code, 409)
+        self.assertEqual(self.post('mascota_cuidar', self.sesion()).status_code, 200)
+        huevo.refresh_from_db()
+        self.assertEqual(huevo.google_sub, 'sujeto-a')
+        self.assertEqual(huevo.cuidados.count(), 1)
         self.assertNotContains(r, 'sujeto-a')
         self.assertNotContains(r, 'planta')
+
+    def test_mascota_historica_no_se_vincula_con_sesion_revocada(self):
+        huevo = MascotaGremio.objects.create(propietario='lea', especie='planta')
+        with self.settings(GOOGLE_AVENTUREROS={}):
+            self.assertIn(self.client.get(reverse('mascota_actual'), **self.sesion()).status_code, (401, 403))
+        huevo.refresh_from_db()
+        self.assertIsNone(huevo.google_sub)
+
+    def test_mascota_historica_no_se_vincula_con_sub_ajeno(self):
+        huevo = MascotaGremio.objects.create(propietario='lea', especie='planta')
+        MascotaGremio.objects.create(propietario='kano', especie='stinger', google_sub='sujeto-a')
+        r = self.client.get(reverse('mascota_actual'), **self.sesion())
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()['codigo'], 'identidad_pendiente')
+        huevo.refresh_from_db()
+        self.assertIsNone(huevo.google_sub)
 
     def test_lote_inconsistente_revierte_por_completo(self):
         a = MascotaGremio.objects.create(propietario='lea', especie='planta')

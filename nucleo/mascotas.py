@@ -64,6 +64,14 @@ def titular(request, escritura=False):
     if escritura:
         # En SQLite la primera consulta de la transacción debe ser la escritura.
         bloquear()
+    # Los registros anteriores a la verificación Google carecen de sub.
+    # Solo se recuperan mediante una sesión firmada, cuyo correo sigue
+    # autorizado para este aventurero. Nunca se acepta un alias del cliente.
+    pendiente = MascotaGremio.objects.filter(propietario=usuario, google_sub__isnull=True).exists()
+    if pendiente and not escritura:
+        bloquear()  # Serializa la primera vinculación incluso en solicitudes GET.
+    if pendiente and not MascotaGremio.objects.filter(google_sub=sub).exclude(propietario=usuario).exists():
+        MascotaGremio.objects.filter(propietario=usuario, google_sub__isnull=True).update(google_sub=sub)
     if not identidad_compatible(usuario, sub):
         raise Conflicto('Es necesario verificar la titularidad con el gremio.', 'identidad_pendiente')
     mascota = MascotaGremio.objects.filter(propietario=usuario, google_sub=sub).first()
